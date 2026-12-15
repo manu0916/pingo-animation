@@ -176,16 +176,19 @@ test('não envia sem confirmação, com cobrança divergente ou para cliente inc
   assert.equal(mails().length,0)
  }
 })
-test('bloqueia nova compra sem configuração de correio, preserva consultas existentes',async()=>{
- const {buy,event,req,env}=setup()
+test('vende e entrega pelo navegador sem configurar Resend',async()=>{
+ const {buy,event,req,env,calls}=setup()
+ for(const name of ['RESEND_API_KEY','MAIL_FROM','MAIL_TEST_TO'])delete env[name]
+ const config=await (await req('config',{}, {},'GET')).json()
+ assert.equal(config.ready,true)
+ assert.equal(config.emailEnabled,false)
  const cookie=await buy()
- await event()
- delete env.RESEND_API_KEY
- assert.equal((await req('download',{},cookie)).status,200)
- assert.equal((await req('checkout',{accepted:true})).status,503)
- env.RESEND_API_KEY='fixture'
- env.MAIL_FROM='onboarding@resend.dev'
- assert.equal((await req('checkout',{accepted:true})).status,503)
+ assert.equal((await req('download',{},cookie)).status,403)
+ assert.equal((await event()).status,200)
+ assert.equal((await req('download')).status,403)
+ const result=await req('download',{},cookie)
+ assert.equal(await result.text(),'pingo-completo.zip')
+ assert.equal(calls.some(call=>call.url.includes('resend')||call.url.includes('/customers/')),false)
 })
 test('falha temporária preserva o download e permite reenvio protegido e idempotente',async()=>{
  const {buy,event,env,sql,req,mails}=setup()

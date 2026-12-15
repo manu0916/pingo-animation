@@ -19,10 +19,10 @@ Loja em português para um e-book em PDF e uma superskill de animação, em um �
 |---|---|---|
 | SITE_ORIGIN | Variável | Origem HTTPS exata, por exemplo `https://loja.example.com`, sem barra final nem caminho |
 | ASAAS_MODE | Variável | `sandbox` ou `production` |
-| ASAAS_KEY | **Segredo** | Chave de API do ambiente correto, com permissões `CHECKOUT:WRITE`, `PAYMENT:READ` e `CUSTOMER:READ` |
-| RESEND_API_KEY | **Segredo** | Chave exclusiva de envio do Resend |
-| MAIL_FROM | Texto | Endereço simples do remetente, sem nome nem sinais de menor e maior |
-| MAIL_TEST_TO | Texto, obrigatório no sandbox | Endereço da conta de teste do Resend. Ignorado na produção |
+| ASAAS_KEY | **Segredo** | Chave de API do ambiente correto, com permissões `CHECKOUT:WRITE` e `PAYMENT:READ`. Se habilitar a entrega por e-mail, inclua `CUSTOMER:READ` |
+| RESEND_API_KEY | **Segredo opcional** | Chave exclusiva de envio do Resend |
+| MAIL_FROM | Texto opcional | Endereço simples do remetente, sem nome nem sinais de menor e maior |
+| MAIL_TEST_TO | Texto para envio opcional no sandbox | Endereço da conta de teste do Resend. Ignorado na produção |
 | MAIL_RETRY_TOKEN | **Segredo opcional** | Exclusivo do agendador, pelo menos 32 caracteres aleatórios |
 | WEBHOOK_TOKEN | **Segredo** | Valor aleatório exclusivo de 32 a 255 caracteres sem espaços, diferente da chave de API |
 | SELLER_NAME | Variável pública | Nome do fornecedor ou razão social |
@@ -43,7 +43,7 @@ O [evento de pagamento do checkout](https://docs.asaas.com/docs/eventos-para-che
 
 ## Envio automático pelo Resend
 
-Para novas compras, configure o envio antes de abrir a loja. Os downloads de pedidos pagos continuam disponíveis sem a chave do Resend. A aplicação cria a tabela D1 `mail_jobs` automaticamente no primeiro checkout ou aviso de pagamento. A função grava a venda e o trabalho de envio na mesma transação. Ao receber CHECKOUT_PAID, ela agenda o envio mesmo que o comprador feche o navegador. O arquivo fica no R2 privado e é enviado como anexo. O limite da loja por anexo é 8 MiB.
+O envio por e-mail é opcional. Para vender com download pelo navegador, deixe as variáveis do Resend vazias. A aplicação cria a tabela D1 `mail_jobs` automaticamente no primeiro checkout ou aviso de pagamento. A função grava a venda e o trabalho de envio na mesma transação. Ao receber CHECKOUT_PAID, ela agenda o envio mesmo que o comprador feche o navegador. O arquivo fica no R2 privado e é enviado como anexo. O limite da loja por anexo é 8 MiB.
 
 1. Entre em [Resend → API Keys](https://resend.com/api-keys) e crie uma chave com permissão de envio. Em Settings → Variables and Secrets no Pages, defina RESEND_API_KEY como Secret. Nunca coloque a chave em public.
 2. Para [testar com o remetente do Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain), use ASAAS_MODE=sandbox, MAIL_FROM=onboarding@resend.dev e MAIL_TEST_TO igual ao e-mail da conta Resend. Reimplante a main e simule uma compra. O teste envia só amostra.pdf para o endereço definido pelo lojista. Confira o resultado no [painel de e-mails](https://resend.com/emails). A simulação usa um envio de e-mail real quando configurada.
@@ -62,7 +62,7 @@ Cada checkout cria um único registro. Uma reserva no D1 impede envios simultân
 
 ## Entrega e atendimento
 
-O download é feito no mesmo navegador pelo botão **Minha compra**, no rodapé. A sessão expira 7 dias depois da abertura do pedido. Extraia o arquivo ZIP. O livro e a skill salvos continuam disponíveis no aparelho. O anexo também é enviado automaticamente por e-mail. A loja não exige conta de aluno. O navegador precisa aceitar o cookie essencial. Oriente compradores a não compartilhar o link de checkout nem concluir a operação em outro navegador.
+O download é feito no mesmo navegador pelo botão **Minha compra**, no rodapé. A sessão expira 7 dias depois da abertura do pedido. Extraia o arquivo ZIP. O livro e a skill salvos continuam disponíveis no aparelho. Se o Resend estiver configurado, o anexo também será enviado por e-mail. A loja não exige conta de aluno. O navegador precisa aceitar o cookie essencial. Oriente compradores a não compartilhar o link de checkout nem concluir a operação em outro navegador.
 
 Se o cliente perder o acesso, confirme a cobrança e a identidade pelo canal de atendimento. Nunca solicite o número completo do cartão. Envie a cópia ao comprador verificado por canal privado. Processe os pedidos de reembolso pelo Asaas. Quando houver disputa resolvida a favor da loja, revise o pedido manualmente. Ajuste a operação ao [Decreto do comércio eletrônico](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm) e ao [Código de Defesa do Consumidor](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm).
 
