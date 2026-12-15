@@ -7,7 +7,7 @@ import {shop} from '../lib/shop.js'
 const origin='https://exemplo.test'
 const checkout='a1112222-1234-1234-abcd-000000000011'
 const auth='A'.repeat(44)
-const charge={id:'pay_11111',checkoutSession:checkout,value:14.99,status:'RECEIVED'}
+const charge={customer:'cus_12345',id:'pay_11111',checkoutSession:checkout,value:14.99,status:'RECEIVED'}
 const paid={id:'evt_1',event:'CHECKOUT_PAID',checkout:{id:checkout,items:[{quantity:1,value:14.99}]}}
 function setup(){
  const sql=new DatabaseSync(':memory:')
@@ -15,7 +15,7 @@ function setup(){
  const DB={
   prepare(text){
    const s=sql.prepare(text)
-   return {bind:(...args)=>({run:()=>({meta:s.run(...args)}),first:()=>s.get(...args)})}
+   return {run:()=>s.run(),bind:(...args)=>({run:()=>({meta:s.run(...args)}),all:()=>({results:s.all(...args)}),first:async()=>s.get(...args)})}
   },
   batch(ops){
    sql.exec('BEGIN')
@@ -24,10 +24,13 @@ function setup(){
   }
  }
  const env={SITE_ORIGIN:origin,SELLER_ID:'teste',SELLER_ADDRESS:'teste',SELLER_NAME:'teste',SUPPORT_EMAIL:'teste@example.org',DB,
-  BOOKS:{head:async()=>({size:100}),get:async key=>({body:key,size:100})},ASAAS_KEY:'fixture',WEBHOOK_TOKEN:auth,ASAAS_MODE:'production'}
+  RESEND_API_KEY:'fixture-resend',MAIL_FROM:'loja@example.org',MAIL_TEST_TO:'test@example.org',MAIL_RETRY_TOKEN:'R'.repeat(44),
+  BOOKS:{head:async()=>({size:100}),get:async key=>({body:key,size:100,arrayBuffer:async()=>key.endsWith('.zip')?new Uint8Array([80,75,3,4,10]):new Uint8Array([37,80,68,70,10])})},ASAAS_KEY:'fixture',WEBHOOK_TOKEN:auth,ASAAS_MODE:'production'}
  const calls=[]
  const gateway=async(url,opts)=>{
   calls.push({url,opts})
+  if(url==='https://api.resend.com/emails')return Response.json({id:'mail-123'},{status:env.mailStatus||200})
+  if(url.includes('/customers/'))return Response.json(env.customer||{id:'cus_12345',email:'comprador@example.org'})
   return Response.json(opts.method==='POST'?{id:checkout}:{data:[env.payment||charge]})
  }
  function req(path,data={},headers={},method='POST'){
@@ -43,7 +46,7 @@ function setup(){
   const Cookie=raw.split(';')[0]
   return {Cookie}
  }
- return {sql,env,calls,req,buy,event}
+ return {sql,env,calls,req,buy,event,gateway,mails:()=>calls.filter(c=>c.url==='https://api.resend.com/emails')}
 }
 test('sem configuração não cobra e não expõe chave',async()=>{
  const {env,req,calls}=setup()
@@ -129,4 +132,93 @@ test('checkout expirado não libera e callback tardio não retira acesso pago',a
  await event()
  await event({...paid,id:'evt_expire2',event:'CHECKOUT_EXPIRED'})
  assert.equal((await (await req('status',{},cookie)).json()).state,'paid')
+})
+test('confirma e envia o ZIP ao titular consultado no Asaas sem depender do navegador',async()=>{
+ const {buy,event,sql,mails,req,calls}=setup()
+ const cookie=await buy()
+ assert.equal(mails().length,0)
+ assert.equal((await event({...paid,email:'falso@example.org'})).status,200)
+ await event()
+ await event({...paid,id:'evt_same_checkout'})
+ assert.equal(mails().length,1)
+ const mail=mails()[0].opts
+ const payload=JSON.parse(mail.body)
+ assert.deepEqual(payload.to,['comprador@example.org'])
+ assert.equal(payload.attachments[0].filename,'pingo-completo.zip')
+ assert.deepEqual([...Buffer.from(payload.attachments[0].content,'base64')],[80,75,3,4,10])
+ assert.equal(mail.headers['Idempotency-Key'],'pingo-production-'+checkout)
+ assert.equal(mail.headers.access_token,undefined)
+ assert.equal(calls.find(c=>c.url.includes('/customers/')).opts.headers.Authorization,undefined)
+ const row=sql.prepare('select * from mail_jobs').get()
+ assert.equal(row.provider_id,'mail-123')
+ assert.equal(JSON.stringify(row).includes('@'),false)
+ assert.equal((await (await req('status',{},cookie)).json()).mail,'accepted')
+})
+test('sandbox só envia PDF ao endereço de teste e dispensa dados pessoais',async()=>{
+ const {buy,event,env,calls,mails}=setup()
+ env.ASAAS_MODE='sandbox'
+ env.MAIL_FROM='onboarding@resend.dev'
+ await buy()
+ await event()
+ assert.equal(calls.some(c=>c.url.includes('/customers/')),false)
+ const body=JSON.parse(mails()[0].opts.body)
+ assert.deepEqual(body.to,['test@example.org'])
+ assert.equal(body.attachments[0].filename,'amostra.pdf')
+ assert.equal(body.text.includes('pingo-completo.zip'),false)
+})
+test('não envia sem confirmação, com cobrança divergente ou para cliente incorreto',async()=>{
+ for(const payment of [{...charge,status:'PENDING'},{...charge,value:1},{...charge,deleted:true},{...charge,checkoutSession:'co_other'},charge]){
+  const {buy,event,env,mails}=setup()
+  env.payment=payment
+  env.customer={id:'cus_outro',email:'errado@example.org'}
+  await buy()
+  await event()
+  assert.equal(mails().length,0)
+ }
+})
+test('bloqueia nova compra sem configuração de correio, preserva consultas existentes',async()=>{
+ const {buy,event,req,env}=setup()
+ const cookie=await buy()
+ await event()
+ delete env.RESEND_API_KEY
+ assert.equal((await req('download',{},cookie)).status,200)
+ assert.equal((await req('checkout',{accepted:true})).status,503)
+ env.RESEND_API_KEY='fixture'
+ env.MAIL_FROM='onboarding@resend.dev'
+ assert.equal((await req('checkout',{accepted:true})).status,503)
+})
+test('falha temporária preserva o download e permite reenvio protegido e idempotente',async()=>{
+ const {buy,event,env,sql,req,mails}=setup()
+ const cookie=await buy()
+ env.mailStatus=503
+ await event()
+ assert.equal(sql.prepare('SELECT last_error FROM mail_jobs').get().last_error,'resend_503')
+ assert.equal((await req('download',{},cookie)).status,200)
+ sql.exec('UPDATE mail_jobs SET next_at=0')
+ assert.equal((await req('mail-retry')).status,401)
+ env.mailStatus=200
+ for(let i=0;i<2;i++)assert.equal((await req('mail-retry',{}, {'X-Mail-Retry':env.MAIL_RETRY_TOKEN})).status,200)
+ assert.equal(mails().length,2)
+ assert.equal(mails()[0].opts.headers['Idempotency-Key'],mails()[1].opts.headers['Idempotency-Key'])
+ assert.equal(sql.prepare('SELECT state FROM mail_jobs').get().state,'accepted')
+})
+test('suspende novas tentativas após estorno, troca de e-mail ou prazo de deduplicação',async()=>{
+ for(const why of ['revoked','changed','expired']){
+  const {buy,event,env,sql,req,mails}=setup()
+  await buy()
+  env.mailStatus=503
+  await event()
+  sql.exec('UPDATE mail_jobs SET next_at=0')
+  if(why==='revoked')await event({event:'PAYMENT_REFUNDED',payment:{id:charge.id},id:'evt_rev'})
+  if(why==='changed')env.customer={id:'cus_12345',email:'outra@example.org'}
+  if(why==='expired')sql.exec('UPDATE mail_jobs SET created=0')
+  await req('mail-retry',{}, {'X-Mail-Retry':env.MAIL_RETRY_TOKEN})
+  assert.equal(mails().length,1)
+ }
+})
+test('webhooks simultâneos resultam em uma única chamada ao Resend',async()=>{
+ const {buy,event,mails}=setup()
+ await buy()
+ await Promise.all([event(),event({...paid,id:'evt_repeat'}),event()])
+ assert.equal(mails().length,1)
 })
