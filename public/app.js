@@ -194,6 +194,17 @@ async function order(attempt=0,id=++seq){
    const remaining=Math.max(0,pix.expires*1000-Date.now())
    if(attempt<185)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id)},Math.min(10000,Math.max(5000,remaining)))
    return
+  }else if(state==='legacy_pending'){
+   openPanel('Você tem um pedido aberto')
+   node('p','Se já pagou no Asaas, aguarde a confirmação. Se ainda não pagou, gere o Pix aqui e use apenas o novo código.')
+   action('Ainda não paguei. Gerar Pix',async e=>{
+    e.currentTarget.disabled=true
+    try{
+     await call('checkout',{accepted:true,replaceLegacy:true})
+     await order()
+    }catch(err){fail(err)}
+   })
+   action('Verificar pagamento',()=>order(),'outline')
   }else if(state==='expired'){
    openPanel('Seu Pix expirou')
    node('p','Se já pagou, aguarde a confirmação e consulte o pedido. Se ainda não pagou, gere um novo Pix.')
