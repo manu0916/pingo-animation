@@ -93,7 +93,9 @@ test('duplicata não reaplica o efeito, consulta a cobrança antes da entrega',a
  }
  env.payment={...charge,status:'CONFIRMED'}
  const r=await req('download',{},cookie)
- assert.equal(await r.text(),'videos-com-ia.pdf')
+ assert.equal(await r.text(),'pingo-completo.zip')
+ assert.equal(r.headers.get('content-type'),'application/zip')
+ assert.equal(r.headers.get('content-disposition'),'attachment; filename="pingo-completo.zip"')
  assert.equal(r.headers.get('cache-control'),'private, no-store')
  assert.equal(calls.at(-1).url,'https://api.asaas.com/v3/payments?checkoutSession='+checkout)
  await event({event:'PAYMENT_REFUNDED',payment:{id:charge.id},id:'evt_2'})
@@ -106,7 +108,9 @@ test('sandbox só entrega amostra e sessão expira',async()=>{
  const cookie=await buy()
  assert.ok(calls[0].url.startsWith('https://api-sandbox.asaas.com/'))
  await event()
- assert.equal(await (await req('download',{},cookie)).text(),'amostra.pdf')
+ const sample=await req('download',{},cookie)
+ assert.equal(await sample.text(),'amostra.pdf')
+ assert.equal(sample.headers.get('content-type'),'application/pdf')
  sql.exec('UPDATE orders SET created=0')
  assert.equal((await req('download',{},cookie)).status,403)
 })

@@ -80,8 +80,8 @@ function contact(){
 }
 function info(back=false){
  openPanel('Termos e privacidade')
- node('p','R$ 14,99 por uma cópia digital de Vídeos com IA para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
- node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve o PDF para continuar lendo. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
+ node('p','R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
+ node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve o ZIP para manter o livro e a superskill. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
  node('p','O Asaas processa o pagamento em sua própria página. A loja usa um cookie essencial por 7 dias. Na infraestrutura da Cloudflare, registra referências de pedido, confirmação, número de downloads e um identificador de sessão protegido. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
  node('p','Para atendimento ou pedidos sobre seus dados, use o contato do vendedor.')
  contact()
@@ -111,8 +111,8 @@ async function buy(){
  await cfg
  if(!config.ready)return offline()
  openPanel('Vídeos com IA')
- node('p','E-book em PDF • 52 páginas • R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
- node('p','Volte neste mesmo navegador para baixar o PDF em “Minha compra”. O acesso dura 7 dias a partir do pedido. Salve uma cópia.')
+ node('p','E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
+ node('p','Volte neste mesmo navegador para baixar o ZIP em “Minha compra”. O acesso dura 7 dias a partir do pedido. Salve uma cópia.')
  if(config.mode==='sandbox')node('p','AMBIENTE DE TESTES • Pagamento simulado. Apenas a amostra será liberada.')
  contact()
  const label=node('label','')
@@ -145,7 +145,7 @@ async function download(e){
  try{
   const blob=await call('download')
   const a=document.createElement('a')
-  a.download=config.mode==='production'?'Videos-com-IA.pdf':'Amostra-teste.pdf'
+  a.download=config.mode==='production'?'pingo-completo.zip':'Amostra-teste.pdf'
   a.href=URL.createObjectURL(blob);a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   node('p','Confira a pasta de downloads do navegador.')
@@ -161,8 +161,8 @@ async function order(attempt=0){
   if(id!==seq||!panel.open)return
   if(state==='paid'){
    openPanel('Pagamento confirmado')
-   node('p','Salve uma cópia do PDF no seu dispositivo.')
-   action(config.mode==='sandbox'?'Baixar amostra de teste':'Baixar meu e-book',download)
+   node('p',config.mode==='sandbox'?'Simulação concluída. A amostra de teste está disponível.':'Extraia o ZIP e abra LEIA-PRIMEIRO.txt para usar o e-book e a superskill.')
+   action(config.mode==='sandbox'?'Baixar amostra de teste':'Baixar e-book + superskill',download)
   }else if(state==='pending'){
    openPanel('Aguardando confirmação')
    node('p','Se você já pagou, aguarde a atualização ou consulte “Minha compra” mais tarde. Não pague novamente.')

@@ -78,6 +78,10 @@ progress::-webkit-progress-value{background:var(--mint);border-radius:9px}
 .block,.end{padding-block:105px}
 h2{font-size:clamp(35px,4.1vw,56px);margin:14px 0 42px}
 #conteudo,.faq,.end{text-align:center}
+.bonus{padding:0 0 80px;text-align:center}
+.bonus h2{margin-bottom:18px;font-size:clamp(31px,3.4vw,47px)}
+.bonus p,.bonus blockquote{max-width:690px;margin:20px auto}
+.bonus blockquote{padding:22px 26px;border-left:4px solid var(--mint);background:#0e2043;text-align:left;font-size:18px;border-radius:0 14px 14px 0}
 .lessonlist{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;align-items:start}
 details{text-align:left;border-bottom:1px solid #ffffff29}
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:16px;padding:22px 0;font:850 21px/1.28 Nunito,sans-serif}
