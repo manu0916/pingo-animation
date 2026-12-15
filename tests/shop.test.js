@@ -40,8 +40,8 @@ function setup(){
     body:method==='POST'?JSON.stringify(data):undefined}),env,gateway)
  }
  const event=(obj=paid)=>req('webhook',obj,{'asaas-access-token':auth})
- async function buy(){
-  const r=await req('checkout',{accepted:true,price:0.01})
+ async function buy(channel){
+  const r=await req('checkout',{accepted:true,price:0.01,channel})
   assert.equal(r.status,200)
   const raw=r.headers.get('Set-Cookie')
   assert.match(raw,/Path=\/; Secure; HttpOnly; SameSite=Lax/)
@@ -228,9 +228,10 @@ test('webhooks simultâneos resultam em uma única chamada ao Resend',async()=>{
  assert.equal(mails().length,1)
 })
 test('Pix por pedido na loja, confirmação autenticada e download restrito',async()=>{
- const {env,buy,event,req,calls}=setup()
+ const {env,buy,event,req,calls,sql}=setup()
  env.PIX_ADDRESS_KEY='chave-ficticia'
- const cookie=await buy()
+ const cookie=await buy('explica')
+ assert.equal(sql.prepare('SELECT channel FROM dashboard_order_channels WHERE checkout=?').get(checkout).channel,'explica')
  const body=JSON.parse(calls[0].opts.body)
  assert.ok(calls[0].url.endsWith('/pix/qrCodes/static'))
  assert.equal(body.value,14.99)
@@ -254,23 +255,27 @@ test('Pix por pedido na loja, confirmação autenticada e download restrito',asy
  await event({id:'evt_refund_pix',event:'PAYMENT_REFUNDED',payment})
  assert.equal((await req('download',{},cookie)).status,403)
 })
-test('painel privado agrega Pix, downloads e visitas sem duplicar eventos',async()=>{
+test('painel privado agrega vendas, downloads e visitas por canal sem duplicar eventos',async()=>{
  const {buy,event,env,req,sql}=setup()
  env.DASHBOARD_PASSWORD='senha-exclusiva-de-teste-longuissima'
  const api=(path,{headers={},body={}}={})=>analytics(new Request(origin+'/api/'+path,{
   method:'POST',headers:{'Content-Type':'application/json','X-Pingo':'1',Origin:origin,...headers},body:JSON.stringify(body)
  }),env)
  assert.equal((await api('admin/stats')).status,401)
+ assert.equal((await api('admin/stats?canal=historias')).status,401)
  assert.equal((await api('admin/login',{body:{password:env.DASHBOARD_PASSWORD},headers:{Origin:'https://fora.example'}})).status,403)
  const login=await api('admin/login',{body:{password:env.DASHBOARD_PASSWORD}})
  assert.equal(login.status,200)
  assert.match(login.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
  const headers={Cookie:login.headers.get('set-cookie').split(';')[0]}
- const visit=await api('visit')
+ assert.equal((await api('admin/stats?canal=invalido',{headers})).status,400)
+ const visit=await api('visit?canal=historias')
  const browser={Cookie:visit.headers.get('set-cookie').split(';')[0]}
- await api('visit',{headers:browser})
+ await api('visit?canal=historias',{headers:browser})
+ await api('visit?canal=explica',{headers:browser})
  await api('visit')
- const cookie=await buy()
+ const cookie=await buy('historias')
+ assert.equal((await req('checkout',{accepted:true,channel:'explica'},cookie)).status,200)
  const payment={...charge,netValue:13.99}
  env.payment=payment
  await event()
@@ -285,6 +290,14 @@ test('painel privado agrega Pix, downloads e visitas sem duplicar eventos',async
  assert.equal(snapshot.sales.cash,1399)
  assert.equal(snapshot.sales.downloaders,1)
  assert.equal(snapshot.sales.downloads,2)
+ const historias=await (await api('admin/stats?canal=historias&days=7',{headers})).json()
+ const explica=await (await api('admin/stats?canal=explica&days=30',{headers})).json()
+ assert.equal(historias.visitors,1)
+ assert.deepEqual(historias.sales,snapshot.sales)
+ assert.deepEqual(historias.chart,snapshot.chart)
+ assert.equal(explica.visitors,1)
+ assert.equal(explica.sales.buyers,0)
+ assert.deepEqual(explica.chart,[])
  await event({id:'event_refund_partial',event:'PAYMENT_PARTIALLY_REFUNDED',payment:{...payment,refundedValue:2}})
  assert.equal((await (await api('admin/stats',{headers})).json()).sales.cash,1199)
  await event({id:'event_refund_full',event:'PAYMENT_REFUNDED',payment})
@@ -294,4 +307,5 @@ test('painel privado agrega Pix, downloads e visitas sem duplicar eventos',async
  assert.equal(persisted.sales.buyers,1)
  assert.equal(persisted.sales.downloads,2)
  assert.equal(persisted.sales.adjusted,1)
+ assert.deepEqual((await (await api('admin/stats?canal=historias',{headers})).json()).sales,persisted.sales)
 })

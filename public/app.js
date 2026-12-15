@@ -1,9 +1,12 @@
-// One measurement per browser per hour. The store continues if measurement is blocked.
+const requestedChannel=new URLSearchParams(location.search).get('canal')
+const channel=['historias','explica'].includes(requestedChannel)?requestedChannel:null
+// Throttle each link independently so opening both records both channels.
 const visitHour=Math.floor(Date.now()/3600000)
 function markVisit(){
- try{if(localStorage.getItem('pingo-visit-hour')===String(visitHour))return}catch{}
- fetch('/api/visit',{method:'POST',headers:{'X-Pingo':'1'},keepalive:true}).then(r=>{
-  if(r.ok){try{localStorage.setItem('pingo-visit-hour',String(visitHour))}catch{}}
+ const key='pingo-visit-hour'+(channel?'-'+channel:'')
+ try{if(localStorage.getItem(key)===String(visitHour))return}catch{}
+ fetch('/api/visit'+(channel?'?canal='+channel:''),{method:'POST',headers:{'X-Pingo':'1'},keepalive:true}).then(r=>{
+  if(r.ok){try{localStorage.setItem(key,String(visitHour))}catch{}}
  }).catch(()=>{})
 }
 if(document.visibilityState==='visible')markVisit()
@@ -141,7 +144,7 @@ async function buy(){
   btn.disabled=true
   btn.textContent='Preparando pagamento…'
   try{
-   const result=await call('checkout',{accepted:true})
+   const result=await call('checkout',{accepted:true,channel})
    if(result.state||result.pix)return order()
    const dest=new URL(result.url)
    if(!['https://asaas.com','https://sandbox.asaas.com'].includes(dest.origin))throw Error('Destino inválido.')
@@ -211,7 +214,7 @@ async function order(attempt=0,id=++seq){
    action('Ainda não paguei. Gerar Pix',async e=>{
     e.currentTarget.disabled=true
     try{
-     await call('checkout',{accepted:true,replaceLegacy:true})
+     await call('checkout',{accepted:true,replaceLegacy:true,channel})
      await order()
     }catch(err){fail(err)}
    })

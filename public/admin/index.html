@@ -30,12 +30,17 @@
  <p role="status" id="notice">Carregando painel…</p>
  <section id="dashboard" hidden>
   <div class="page-title">
-   <div><h1>Visão geral</h1><p>Vendas e entregas da sua loja</p></div>
+   <div><h1 id="view-title">Visão geral</h1><p id="view-description">Vendas e entregas da sua loja</p></div>
    <div class="controls">
     <label for="range">Período <select id="range"><option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
     <button class="quiet" id="refresh">Atualizar</button>
    </div>
   </div>
+  <nav class="views" aria-label="Origem das vendas e visitas">
+   <a href="/admin/" data-channel="" aria-current="page">Visão geral</a>
+   <a href="/admin/?canal=historias" data-channel="historias">Pingo Histórias</a>
+   <a href="/admin/?canal=explica" data-channel="explica">Pingo Explica</a>
+  </nav>
   <div class="cards">
    <article class="card gross">
     <h2>Total em vendas</h2><strong id="gross">—</strong>
@@ -67,6 +72,7 @@
    <summary>Como os números são calculados</summary>
    <p>Visitantes são navegadores distintos desde a ativação da contagem. Uma pessoa em dois dispositivos pode contar duas vezes. Compras confirmadas e compradores que baixaram são contados por pedido. Os downloads consideram as entregas iniciadas pelo servidor. O total bruto inclui as vendas confirmadas. O caixa usa o valor líquido de recebimentos conciliados no Asaas, desconta estornos parciais identificados e exclui pedidos com estorno integral, disputa ou ajuste sem valor disponível. Saques e outras movimentações da conta ficam fora do cálculo.</p>
    <p>O período usa a data da compra para vendas e downloads e a última visita para visitantes. Para pedidos anteriores ao painel, a data de abertura do pedido é usada quando a data de confirmação não estava registrada.</p>
+   <p>As visões por canal contam visitas ao link correspondente e pedidos iniciados por ele. Um navegador pode aparecer nos dois canais e conta uma vez na visão geral. O histórico anterior à separação está na visão geral.</p>
   </details>
  </section>
 </main>

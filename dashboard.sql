@@ -16,6 +16,24 @@ CREATE TABLE IF NOT EXISTS dashboard_visitors (
  last_seen INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS dashboard_visitors_by_date ON dashboard_visitors(last_seen);
+CREATE TABLE IF NOT EXISTS dashboard_channel_visitors (
+ channel TEXT NOT NULL CHECK(channel IN ('historias','explica')),
+ visitor TEXT NOT NULL,
+ last_seen INTEGER NOT NULL,
+ PRIMARY KEY(channel,visitor)
+);
+CREATE INDEX IF NOT EXISTS dashboard_channel_visitors_by_date ON dashboard_channel_visitors(channel,last_seen);
+CREATE TABLE IF NOT EXISTS dashboard_order_channels (
+ checkout TEXT PRIMARY KEY,
+ channel TEXT NOT NULL CHECK(channel IN ('historias','explica'))
+);
+CREATE INDEX IF NOT EXISTS dashboard_order_channels_by_channel ON dashboard_order_channels(channel,checkout);
+CREATE TRIGGER IF NOT EXISTS dashboard_order_channel_cleanup
+AFTER DELETE ON orders
+WHEN NOT EXISTS(SELECT 1 FROM dashboard_sales WHERE checkout=OLD.checkout)
+BEGIN
+ DELETE FROM dashboard_order_channels WHERE checkout=OLD.checkout;
+END;
 CREATE TRIGGER IF NOT EXISTS dashboard_order_paid
 AFTER UPDATE OF state ON orders
 WHEN NEW.state='paid' AND OLD.state!='paid'

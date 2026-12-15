@@ -5,6 +5,17 @@ const tz='America/Sao_Paulo'
 const dateCode=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'})
 const displayDay=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,day:'2-digit',month:'2-digit'})
 const displayTime=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,dateStyle:'short',timeStyle:'short'})
+const views=[...document.querySelectorAll('.views a')]
+const requestedChannel=new URLSearchParams(location.search).get('canal')
+const view=views.find(link=>link.dataset.channel===requestedChannel)||views[0]
+const channel=view.dataset.channel
+if(channel){
+ views[0].removeAttribute('aria-current')
+ view.setAttribute('aria-current','page')
+ el('view-title').textContent=view.textContent
+ el('view-description').textContent='Visitas, vendas e entregas do link deste canal'
+ document.title=view.textContent+' · Pingo Studio'
+}
 let activeRequest=0
 async function api(path,body={}){
  const response=await fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Pingo':'1'},body:JSON.stringify(body),cache:'no-store'})
@@ -57,7 +68,10 @@ async function load(sync=false){
  const attempt=++activeRequest
  el('refresh').disabled=true
  try{
-  const data=await api('stats?days='+el('range').value+(sync?'&sync=1':''))
+  const params=new URLSearchParams({days:el('range').value})
+  if(channel)params.set('canal',channel)
+  if(sync)params.set('sync','1')
+  const data=await api('stats?'+params)
   if(attempt!==activeRequest)return
   loggedIn(true)
   notice()

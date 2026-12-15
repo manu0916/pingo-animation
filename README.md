@@ -96,3 +96,14 @@ As fontes Nunito e DM Sans acompanham suas licenças em `public`. O ZIP pago com
 O painel em `/admin/` usa o mesmo D1 da loja. Aplique `dashboard.sql` no D1 depois do esquema principal e antes de publicar o código. Defina `DASHBOARD_PASSWORD` como Secret no ambiente Production. A senha deve ter pelo menos 24 caracteres. Use uma senha exclusiva e guarde-a em local privado. O painel usa uma sessão de oito horas. Alterar o segredo encerra todas as sessões do painel.
 
 Os pedidos de produção entram nas estatísticas quando o Asaas confirma o pagamento. O total em vendas usa o valor bruto. O caixa usa o valor líquido dos recebimentos conciliados, com deduções de estornos conhecidos e exclusão de valores em disputa. O botão Atualizar concilia com o Asaas até doze pedidos com valor líquido faltando. A migração aproveita pedidos pagos e downloads ainda disponíveis no banco. As visitas são contadas desde a publicação por navegador, com um cookie próprio da loja. A fórmula do caixa está detalhada no painel.
+
+### Links por canal
+
+| Perfil | Link público | Painel privado |
+| --- | --- | --- |
+| Pingo Histórias | `/?canal=historias` | `/admin/?canal=historias` |
+| Pingo Explica | `/?canal=explica` | `/admin/?canal=explica` |
+
+Use o mesmo domínio nos dois links. Em uma instalação existente, reaplique `dashboard.sql` antes de publicar a atualização para criar as tabelas de atribuição. O painel usa o mesmo login para todas as visões.
+
+Cada canal conta os navegadores que acessaram seu link e os pedidos abertos por ele. A origem é registrada quando um pedido novo é criado. Um checkout reutilizado mantém a origem inicial. A visão geral em `/admin/` mantém o histórico e deduplica o mesmo navegador entre canais.
