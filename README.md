@@ -32,6 +32,18 @@ Loja em português para um e-book em PDF e uma superskill de animação, em um �
 
 Os quatro valores públicos aparecem para visitantes. Revise os dados comerciais e o texto dos termos antes de vender. Configure os segredos diretamente no painel. Use um gerenciador de senhas para criar o token. Nunca envie chaves, tokens ou documentos de clientes ao GitHub ou ao chat. A [autenticação do Asaas](https://docs.asaas.com/docs/autentica%C3%A7%C3%A3o-1) usa uma chave diferente em cada ambiente.
 
+## Pix direto na loja
+
+No modo Pix direto, a loja apresenta o QR Code e o Pix Copia e Cola na janela de compra. Cada pedido recebe um código de R$ 14,99 com 30 minutos de validade e um único pagamento permitido. O Asaas envia PAYMENT_RECEIVED e a loja valida a cobrança para liberar o ZIP no navegador.
+
+1. Cadastre uma chave Pix na conta do Asaas do ambiente usado pela loja. Em produção, use uma chave da conta de produção. Consulte o [cadastro de chaves Pix](https://central.ajuda.asaas.com/hc/pt-br/articles/32012176043931-Como-cadastrar-chaves-Pix-no-Asaas).
+2. Garanta as permissões PIX_CREDIT:WRITE e PAYMENT:READ na chave de API. O checkout hospedado também usa CHECKOUT:WRITE. Consulte a [referência de criação do QR Code](https://docs.asaas.com/reference/criar-qrcode-estatico).
+3. Em Integrações → Webhooks no Asaas, edite o webhook da loja e adicione PAYMENT_RECEIVED. Preserve os eventos de estorno e os eventos dos pedidos existentes.
+4. No Pages, adicione PIX_ADDRESS_KEY como Secret, com o valor da chave Pix cadastrada. ASAAS_KEY continua sendo a chave de API. WEBHOOK_TOKEN continua sendo o token de autenticação do Asaas. Reimplante a branch main. O modo está ativo quando /api/config mostra pixEnabled true.
+5. Teste a geração do QR Code, o botão Copiar código Pix e a confirmação pelo Asaas. Abra Minha compra no mesmo navegador para recuperar o pedido. Se o código expirar e já tiver pago, aguarde a confirmação antes de gerar outro.
+
+Se PIX_ADDRESS_KEY estiver ausente, a loja oferece o checkout hospedado. Compras já abertas continuam vinculadas à sessão original. Para conferir o Pix, consulte o campo pixQrCodeId da cobrança no Asaas.
+
 ## Webhook no Asaas
 
 Use a URL `https://SEU-DOMINIO/api/webhook`, versão de API v3, entrega sequencial, e-mail de monitoramento e o mesmo token do segredo WEBHOOK_TOKEN no campo de autenticação. O Asaas envia o token no cabeçalho `asaas-access-token`. Ative os seguintes eventos no painel.

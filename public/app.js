@@ -112,9 +112,9 @@ async function buy(){
  await cfg
  if(!config.ready)return offline()
  openPanel('Vídeos com IA')
- node('p','E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
+ node('p',config.pixEnabled?'E-book de 52 páginas + superskill de animação por R$ 14,99 via Pix.':'E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
  node('p','Após a confirmação, baixe o ZIP em “Minha compra” neste navegador. O download fica disponível por 7 dias a partir do pedido.')
- if(config.emailEnabled && config.mode==='production')node('p','Também enviaremos o ZIP ao e-mail informado no Asaas.')
+ if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos o ZIP ao e-mail informado no Asaas.')
  if(config.mode==='sandbox')node('p','TESTE • Pagamento simulado. O download libera apenas a amostra.')
  contact()
  const label=node('label','')
@@ -126,12 +126,12 @@ async function buy(){
  terms.onclick=e=>{e.preventDefault();info(true)}
  span.append('Li e aceito os ',terms,'.')
  label.append(check,span)
- const btn=action('Ir ao Asaas • R$ 14,99',async()=>{
+ const btn=action(config.pixEnabled?'Gerar Pix • R$ 14,99':'Ir ao Asaas • R$ 14,99',async()=>{
   btn.disabled=true
   btn.textContent='Preparando pagamento…'
   try{
    const result=await call('checkout',{accepted:true})
-   if(result.state)return order()
+   if(result.state||result.pix)return order()
    const dest=new URL(result.url)
    if(!['https://asaas.com','https://sandbox.asaas.com'].includes(dest.origin))throw Error('Destino inválido.')
    const saved=await call('status')
@@ -153,27 +153,55 @@ async function download(e){
   node('p','Confira a pasta de downloads do navegador.')
  }catch(err){fail(err)}finally{e.target.disabled=false}
 }
-async function order(attempt=0){
- const id=++seq
+function showPix(pix){
+ openPanel('Pague R$ 14,99 com Pix')
+ node('p','Escaneie no app do banco ou copie o código.')
+ const img=node('img','','pix-qr')
+ img.alt='QR Code Pix para pagar R$ 14,99'
+ img.src='data:image/'+(pix.image.startsWith('/9j/')?'jpeg':'png')+';base64,'+pix.image
+ const field=node('textarea','','pix-code')
+ field.setAttribute('aria-label','Código Pix Copia e Cola')
+ field.readOnly=true
+ field.value=pix.payload
+ const copy=action('Copiar código Pix',async()=>{
+  try{await navigator.clipboard.writeText(pix.payload);copy.textContent='Código copiado'}
+  catch{field.focus();field.select();copy.textContent='Copie o código selecionado'}
+ })
+ node('p','Aguardando pagamento. O download libera aqui após a confirmação.')
+ action('Verificar pagamento',()=>order(),'outline')
+}
+async function order(attempt=0,id=++seq){
  await cfg
  if(!config.ready)return offline()
  if(!attempt)openPanel('Consultando pedido…')
  try{
-  const {state,mail}=await call('status')
+  const {state,mail,pix}=await call('status')
   if(id!==seq||!panel.open)return
   if(state==='paid'){
    openPanel('Pagamento confirmado')
    node('p',config.mode==='sandbox'?'Simulação concluída. A amostra de teste está disponível.':'Extraia o ZIP e abra LEIA-PRIMEIRO.txt para usar o e-book e a superskill.')
-   if(config.emailEnabled && config.mode==='production'){
+   if(!config.pixEnabled && config.emailEnabled && config.mode==='production'){
     if(mail==='accepted')node('p','O serviço de e-mail aceitou o envio. Confira a caixa de entrada e o spam do endereço usado no Asaas.')
     else if(mail==='review'||mail==='unavailable')node('p','A entrega por e-mail precisa de atendimento. Baixe agora ou fale com o suporte abaixo.')
     else node('p','Estamos preparando o envio para o e-mail do Asaas. Você já pode baixar aqui.')
    }
    action(config.mode==='sandbox'?'Baixar amostra de teste':'Baixar e-book + superskill',download)
+  }else if(state==='pending'&&pix){
+   if(!attempt || $('#title').textContent!=='Pague R$ 14,99 com Pix'){
+    showPix(pix)
+    contact()
+   }
+   const remaining=Math.max(0,pix.expires*1000-Date.now())
+   if(attempt<185)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id)},Math.min(10000,Math.max(5000,remaining)))
+   return
+  }else if(state==='expired'){
+   openPanel('Seu Pix expirou')
+   node('p','Se já pagou, aguarde a confirmação e consulte o pedido. Se ainda não pagou, gere um novo Pix.')
+   action('Gerar novo Pix',buy)
   }else if(state==='pending'){
    openPanel('Aguardando confirmação')
    node('p','Se você já pagou, aguarde a atualização ou consulte “Minha compra” mais tarde. Não pague novamente.')
-   if(attempt<10)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1)},5000)
+   if(attempt<10)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id)},5000)
    else action('Atualizar pedido',()=>order())
    if(attempt===0)action('Voltar à loja',()=>panel.close(),'outline')
   }else{

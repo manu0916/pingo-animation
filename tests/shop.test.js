@@ -30,6 +30,7 @@ function setup(){
  const gateway=async(url,opts)=>{
   calls.push({url,opts})
   if(url==='https://api.resend.com/emails')return Response.json({id:'mail-123'},{status:env.mailStatus||200})
+  if(url.endsWith('/pix/qrCodes/static'))return Response.json({id:checkout,payload:'000201ABCDEFGHIJKLMNO123456',encodedImage:'iVBORw0KGgoAAAAA'})
   if(url.includes('/customers/'))return Response.json(env.customer||{id:'cus_12345',email:'comprador@example.org'})
   return Response.json(opts.method==='POST'?{id:checkout}:{data:[env.payment||charge]})
  }
@@ -224,4 +225,31 @@ test('webhooks simultâneos resultam em uma única chamada ao Resend',async()=>{
  await buy()
  await Promise.all([event(),event({...paid,id:'evt_repeat'}),event()])
  assert.equal(mails().length,1)
+})
+test('Pix por pedido na loja, confirmação autenticada e download restrito',async()=>{
+ const {env,buy,event,req,calls}=setup()
+ env.PIX_ADDRESS_KEY='chave-ficticia'
+ const cookie=await buy()
+ const body=JSON.parse(calls[0].opts.body)
+ assert.ok(calls[0].url.endsWith('/pix/qrCodes/static'))
+ assert.equal(body.value,14.99)
+ assert.equal(body.expirationSeconds,1800)
+ assert.equal(body.allowsMultiplePayments,false)
+ const status=await (await req('status',{},cookie)).json()
+ assert.equal(status.state,'pending')
+ assert.equal(status.pix.payload,'000201ABCDEFGHIJKLMNO123456')
+ assert.equal((await req('download',{},cookie)).status,403)
+ const payment={...charge,checkoutSession:null,pixQrCodeId:checkout,billingType:'PIX'}
+ const hook={id:'evt_pix',event:'PAYMENT_RECEIVED',payment}
+ assert.equal((await req('webhook',hook)).status,401)
+ assert.equal((await event({...hook,payment:{...payment,value:0.01}})).status,422)
+ assert.equal((await event(hook)).status,200)
+ assert.equal((await event(hook)).status,200)
+ assert.equal((await req('download',{},cookie)).status,409)
+ env.payment=payment
+ assert.equal(await (await req('download',{},cookie)).text(),'pingo-completo.zip')
+ assert.equal((await req('download')).status,403)
+ assert.ok(calls.some(c=>c.url.includes('?pixQrCodeId=')))
+ await event({id:'evt_refund_pix',event:'PAYMENT_REFUNDED',payment})
+ assert.equal((await req('download',{},cookie)).status,403)
 })
