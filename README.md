@@ -90,3 +90,9 @@ O D1 armazena identificadores de checkout e pagamento, resumo criptográfico do 
 - Para pausar novas vendas preservando a consulta de pedidos, desative a criação de checkout no Asaas ou bloqueie apenas a rota POST `/api/checkout` no Cloudflare. Não remova os segredos de consulta enquanto houver entregas pendentes.
 
 As fontes Nunito e DM Sans acompanham suas licenças em `public`. O ZIP pago com a superskill, o PDF integral, os materiais internos de produção e os segredos ficam fora do repositório.
+
+## Painel administrativo
+
+O painel em `/admin/` usa o mesmo D1 da loja. Aplique `dashboard.sql` no D1 depois do esquema principal e antes de publicar o código. Defina `DASHBOARD_PASSWORD` como Secret no ambiente Production. A senha deve ter pelo menos 24 caracteres. Use uma senha exclusiva e guarde-a em local privado. O painel usa uma sessão de oito horas. Alterar o segredo encerra todas as sessões do painel.
+
+Os pedidos de produção entram nas estatísticas quando o Asaas confirma o pagamento. O total em vendas usa o valor bruto. O caixa usa o valor líquido dos recebimentos conciliados, com deduções de estornos conhecidos e exclusão de valores em disputa. O botão Atualizar concilia com o Asaas até doze pedidos com valor líquido faltando. A migração aproveita pedidos pagos e downloads ainda disponíveis no banco. As visitas são contadas desde a publicação por navegador, com um cookie próprio da loja. A fórmula do caixa está detalhada no painel.

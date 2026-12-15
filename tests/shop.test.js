@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {shop} from '../lib/shop.js'
+import {analytics} from '../lib/analytics.js'
 
 const origin='https://exemplo.test'
 const checkout='a1112222-1234-1234-abcd-000000000011'
@@ -11,15 +12,15 @@ const charge={customer:'cus_12345',id:'pay_11111',checkoutSession:checkout,value
 const paid={id:'evt_1',event:'CHECKOUT_PAID',checkout:{id:checkout,items:[{quantity:1,value:14.99}]}}
 function setup(){
  const sql=new DatabaseSync(':memory:')
- sql.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'))
+ for(const name of ['schema.sql','dashboard.sql'])sql.exec(readFileSync(new URL('../'+name,import.meta.url),'utf8'))
  const DB={
   prepare(text){
    const s=sql.prepare(text)
-   return {run:()=>s.run(),bind:(...args)=>({run:()=>({meta:s.run(...args)}),all:()=>({results:s.all(...args)}),first:async()=>s.get(...args)})}
+   return {run:()=>s.run(),bind:(...args)=>({readOnly:/^SELECT/i.test(text.trim()),run:()=>({meta:s.run(...args)}),all:()=>({results:s.all(...args)}),first:async()=>s.get(...args)})}
   },
   batch(ops){
    sql.exec('BEGIN')
-   try{const v=ops.map(o=>o.run());sql.exec('COMMIT');return v}
+   try{const v=ops.map(o=>o.readOnly?o.all():o.run());sql.exec('COMMIT');return v}
    catch(err){sql.exec('ROLLBACK');throw err}
   }
  }
@@ -252,4 +253,45 @@ test('Pix por pedido na loja, confirmação autenticada e download restrito',asy
  assert.ok(calls.some(c=>c.url.includes('?pixQrCodeId=')))
  await event({id:'evt_refund_pix',event:'PAYMENT_REFUNDED',payment})
  assert.equal((await req('download',{},cookie)).status,403)
+})
+test('painel privado agrega Pix, downloads e visitas sem duplicar eventos',async()=>{
+ const {buy,event,env,req,sql}=setup()
+ env.DASHBOARD_PASSWORD='senha-exclusiva-de-teste-longuissima'
+ const api=(path,{headers={},body={}}={})=>analytics(new Request(origin+'/api/'+path,{
+  method:'POST',headers:{'Content-Type':'application/json','X-Pingo':'1',Origin:origin,...headers},body:JSON.stringify(body)
+ }),env)
+ assert.equal((await api('admin/stats')).status,401)
+ assert.equal((await api('admin/login',{body:{password:env.DASHBOARD_PASSWORD},headers:{Origin:'https://fora.example'}})).status,403)
+ const login=await api('admin/login',{body:{password:env.DASHBOARD_PASSWORD}})
+ assert.equal(login.status,200)
+ assert.match(login.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/)
+ const headers={Cookie:login.headers.get('set-cookie').split(';')[0]}
+ const visit=await api('visit')
+ const browser={Cookie:visit.headers.get('set-cookie').split(';')[0]}
+ await api('visit',{headers:browser})
+ await api('visit')
+ const cookie=await buy()
+ const payment={...charge,netValue:13.99}
+ env.payment=payment
+ await event()
+ await event({id:'event_cash',event:'PAYMENT_RECEIVED',payment})
+ await event({id:'event_cash',event:'PAYMENT_RECEIVED',payment})
+ await req('download',{},cookie)
+ await req('download',{},cookie)
+ const snapshot=await (await api('admin/stats',{headers})).json()
+ assert.equal(snapshot.visitors,2)
+ assert.equal(snapshot.sales.buyers,1)
+ assert.equal(snapshot.sales.gross,1499)
+ assert.equal(snapshot.sales.cash,1399)
+ assert.equal(snapshot.sales.downloaders,1)
+ assert.equal(snapshot.sales.downloads,2)
+ await event({id:'event_refund_partial',event:'PAYMENT_PARTIALLY_REFUNDED',payment:{...payment,refundedValue:2}})
+ assert.equal((await (await api('admin/stats',{headers})).json()).sales.cash,1199)
+ await event({id:'event_refund_full',event:'PAYMENT_REFUNDED',payment})
+ sql.exec('DELETE FROM orders')
+ const persisted=await (await api('admin/stats',{headers})).json()
+ assert.equal(persisted.sales.cash,0)
+ assert.equal(persisted.sales.buyers,1)
+ assert.equal(persisted.sales.downloads,2)
+ assert.equal(persisted.sales.adjusted,1)
 })

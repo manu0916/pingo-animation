@@ -1,0 +1,34 @@
+CREATE TABLE IF NOT EXISTS dashboard_sales (
+ checkout TEXT PRIMARY KEY,
+ mode TEXT NOT NULL,
+ paid_at INTEGER NOT NULL,
+ gross INTEGER NOT NULL CHECK(gross>0),
+ payment TEXT,
+ net INTEGER CHECK(net>=0),
+ refund INTEGER NOT NULL DEFAULT 0,
+ withheld INTEGER NOT NULL DEFAULT 0,
+ downloads INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS dashboard_sales_by_date ON dashboard_sales(mode,paid_at);
+CREATE INDEX IF NOT EXISTS dashboard_sales_by_payment ON dashboard_sales(mode,payment);
+CREATE TABLE IF NOT EXISTS dashboard_visitors (
+ visitor TEXT PRIMARY KEY,
+ last_seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dashboard_visitors_by_date ON dashboard_visitors(last_seen);
+CREATE TRIGGER IF NOT EXISTS dashboard_order_paid
+AFTER UPDATE OF state ON orders
+WHEN NEW.state='paid' AND OLD.state!='paid'
+BEGIN
+ INSERT OR IGNORE INTO dashboard_sales(checkout,mode,paid_at,gross,payment,downloads)
+ VALUES(NEW.checkout,NEW.mode,unixepoch(),1499,NEW.payment,NEW.downloads);
+END;
+CREATE TRIGGER IF NOT EXISTS dashboard_order_download
+AFTER UPDATE OF downloads ON orders
+WHEN NEW.downloads>OLD.downloads
+BEGIN
+ UPDATE dashboard_sales SET downloads=NEW.downloads,payment=COALESCE(NEW.payment,payment) WHERE checkout=NEW.checkout;
+END;
+INSERT OR IGNORE INTO dashboard_sales(checkout,mode,paid_at,gross,payment,withheld,downloads)
+SELECT checkout,mode,created,1499,payment,state='revoked',downloads FROM orders
+WHERE state='paid' OR (state='revoked' AND (payment IS NOT NULL OR downloads>0));

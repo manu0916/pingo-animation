@@ -1,3 +1,14 @@
+// One measurement per browser per hour. The store continues if measurement is blocked.
+const visitHour=Math.floor(Date.now()/3600000)
+function markVisit(){
+ try{if(localStorage.getItem('pingo-visit-hour')===String(visitHour))return}catch{}
+ fetch('/api/visit',{method:'POST',headers:{'X-Pingo':'1'},keepalive:true}).then(r=>{
+  if(r.ok){try{localStorage.setItem('pingo-visit-hour',String(visitHour))}catch{}}
+ }).catch(()=>{})
+}
+if(document.visibilityState==='visible')markVisit()
+else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')markVisit()},{once:true})
+
 const $=selector=>document.querySelector(selector)
 const all=selector=>[...document.querySelectorAll(selector)]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -82,7 +93,7 @@ function info(back=false){
  openPanel('Termos e privacidade')
  node('p','R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
  node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve o ZIP para manter o livro e a superskill. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
- node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias e registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
+ node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias. Um identificador de navegador com duração de até um ano ajuda a contar visitantes, sem usar o nome do comprador. A loja registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
  if(config.emailEnabled)node('p','Quando a entrega por e-mail está ativa, consultamos o cadastro do pagador no Asaas e enviamos o pacote pelo Resend. Registramos o estado do envio e um identificador protegido do destinatário.')
  node('p','Para atendimento ou pedidos sobre seus dados, use o contato do vendedor.')
  contact()

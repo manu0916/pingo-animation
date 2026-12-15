@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex, nofollow">
+ <title>Visão geral · Pingo Studio</title>
+ <link rel="icon" href="/marca.svg">
+ <link rel="stylesheet" href="/admin/dashboard.css">
+ <script defer src="/admin/dashboard.js"></script>
+</head>
+<body>
+<header class="shell top">
+ <a class="brand" href="/admin/"><img src="/marca.svg" height="35" width="44" alt="">Pingo <span>Studio</span></a>
+ <nav aria-label="Painel"><a href="/">Abrir loja ↗</a><button id="logout" class="quiet" hidden>Sair</button></nav>
+</header>
+<main class="shell">
+ <section id="sign-in" class="access" hidden>
+  <div class="access-copy">
+   <h1>Painel de vendas</h1>
+   <p>Entre para acompanhar os pedidos e os recebimentos do Pingo Studio.</p>
+   <form id="login">
+    <label for="password">Senha do painel</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Entrar no painel</button>
+   </form>
+  </div>
+  <div class="access-art"><img src="/pingo.webp" alt="" height="480" width="480"></div>
+ </section>
+ <p role="status" id="notice">Carregando painel…</p>
+ <section id="dashboard" hidden>
+  <div class="page-title">
+   <div><h1>Visão geral</h1><p>Vendas e entregas da sua loja</p></div>
+   <div class="controls">
+    <label for="range">Período <select id="range"><option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></label>
+    <button class="quiet" id="refresh">Atualizar</button>
+   </div>
+  </div>
+  <div class="cards">
+   <article class="card gross">
+    <h2>Total em vendas</h2><strong id="gross">—</strong>
+    <p>Valor bruto dos pedidos confirmados</p>
+   </article>
+   <article class="card cash">
+    <h2>Caixa arrecadado</h2><strong id="cash">—</strong>
+    <p>Líquido recebido no Asaas, conforme os recebimentos conciliados</p>
+   </article>
+   <article class="card">
+    <h2>Visitantes</h2><strong id="visitors">—</strong>
+    <p>Navegadores únicos na loja</p>
+   </article>
+   <article class="card">
+    <h2>Compras confirmadas</h2><strong id="buyers">—</strong>
+    <p>Pedidos pagos pelo Asaas</p>
+   </article>
+   <article class="card">
+    <h2>Compradores que baixaram</h2><strong id="downloaders">—</strong>
+    <p id="delivery-detail">Pedidos com ao menos um download</p>
+   </article>
+  </div>
+  <section class="card activity" aria-labelledby="chart-title">
+   <div><h2 id="chart-title">Compras por dia</h2><p>Últimos 7 dias · Horário de Brasília</p></div>
+   <ol id="chart" class="chart" aria-label="Compras confirmadas nos últimos sete dias"></ol>
+  </section>
+  <p class="timestamp" id="timestamp"></p>
+  <details>
+   <summary>Como os números são calculados</summary>
+   <p>Visitantes são navegadores distintos desde a ativação da contagem. Uma pessoa em dois dispositivos pode contar duas vezes. Compras confirmadas e compradores que baixaram são contados por pedido. Os downloads consideram as entregas iniciadas pelo servidor. O total bruto inclui as vendas confirmadas. O caixa usa o valor líquido de recebimentos conciliados no Asaas, desconta estornos parciais identificados e exclui pedidos com estorno integral, disputa ou ajuste sem valor disponível. Saques e outras movimentações da conta ficam fora do cálculo.</p>
+   <p>O período usa a data da compra para vendas e downloads e a última visita para visitantes. Para pedidos anteriores ao painel, a data de abertura do pedido é usada quando a data de confirmação não estava registrada.</p>
+  </details>
+ </section>
+</main>
+</body>
+</html>
