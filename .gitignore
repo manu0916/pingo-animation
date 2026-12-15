@@ -1,0 +1,13 @@
+.dev.vars*
+.env*
+.wrangler/
+node_modules/
+*.sqlite*
+*.db
+*.pdf
+!public/amostra.pdf
+*.zip
+*.pem
+*.key
+*.log
+.DS_Store
