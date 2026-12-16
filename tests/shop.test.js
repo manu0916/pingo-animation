@@ -314,7 +314,7 @@ test('painel privado agrega vendas, downloads e visitas por canal sem duplicar e
 })
 
 test('migração preserva os canais antigos e atribui visitas e compras aos novos links',async()=>{
- for(const channel of ['roca','studio']){
+ for(const channel of ['roca','noticias']){
   const {buy,event,env,sql}=setup({legacyChannels:true})
   env.DASHBOARD_PASSWORD='senha-exclusiva-de-teste-longuissima'
   const api=(path,body={},cookie)=>analytics(new Request(origin+'/api/'+path,{
@@ -325,17 +325,22 @@ test('migração preserva os canais antigos e atribui visitas e compras aos novo
   sql.exec("INSERT INTO dashboard_order_channels VALUES('old-order','explica')")
   sql.exec(readFileSync(new URL('../migrations/0001_dashboard_channels.sql',import.meta.url),'utf8'))
   assert.equal(sql.prepare("SELECT channel FROM dashboard_order_channels WHERE checkout='old-order'").get().channel,'explica')
+  if(channel==='noticias')assert.equal((await api('visit?canal=studio',{},visitor)).status,204)
   assert.equal((await api('visit?canal='+channel,{},visitor)).status,204)
   await buy(channel)
   await event()
   const login=await api('admin/login',{password:env.DASHBOARD_PASSWORD})
   const session=login.headers.get('set-cookie').split(';')[0]
-  const stats=async key=>(await api('admin/stats'+(key?'?canal='+key:''),{},session)).json()
+  const stats=async key=>{
+   const {sales,visitors,chart}=await (await api('admin/stats'+(key?'?canal='+key:''),{},session)).json()
+   return {sales,visitors,chart}
+  }
   for(const key of [null,channel]){
    const report=await stats(key)
    assert.equal(report.visitors,1)
    assert.equal(report.sales.buyers,1)
   }
+  if(channel==='noticias')assert.deepEqual(await stats('studio'),await stats('noticias'))
   const history=await stats('historias')
   assert.equal(history.visitors,1)
   assert.equal(history.sales.buyers,0)
