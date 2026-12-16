@@ -10,9 +10,12 @@ const checkout='a1112222-1234-1234-abcd-000000000011'
 const auth='A'.repeat(44)
 const charge={customer:'cus_12345',id:'pay_11111',checkoutSession:checkout,value:14.99,status:'RECEIVED'}
 const paid={id:'evt_1',event:'CHECKOUT_PAID',checkout:{id:checkout,items:[{quantity:1,value:14.99}]}}
-function setup(){
+function setup({legacyChannels=false}={}){
  const sql=new DatabaseSync(':memory:')
- for(const name of ['schema.sql','dashboard.sql'])sql.exec(readFileSync(new URL('../'+name,import.meta.url),'utf8'))
+ const readSql=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
+ sql.exec(readSql('schema.sql'))
+ const dashboard=readSql('dashboard.sql')
+ sql.exec(legacyChannels?dashboard.replaceAll(",'roca','studio'",''):dashboard)
  const DB={
   prepare(text){
    const s=sql.prepare(text)
@@ -308,4 +311,33 @@ test('painel privado agrega vendas, downloads e visitas por canal sem duplicar e
  assert.equal(persisted.sales.downloads,2)
  assert.equal(persisted.sales.adjusted,1)
  assert.deepEqual((await (await api('admin/stats?canal=historias',{headers})).json()).sales,persisted.sales)
+})
+
+test('migração preserva os canais antigos e atribui visitas e compras aos novos links',async()=>{
+ for(const channel of ['roca','studio']){
+  const {buy,event,env,sql}=setup({legacyChannels:true})
+  env.DASHBOARD_PASSWORD='senha-exclusiva-de-teste-longuissima'
+  const api=(path,body={},cookie)=>analytics(new Request(origin+'/api/'+path,{
+   method:'POST',headers:{Origin:origin,'X-Pingo':'1',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)
+  }),env)
+  const oldVisit=await api('visit?canal=historias')
+  const visitor=oldVisit.headers.get('set-cookie').split(';')[0]
+  sql.exec("INSERT INTO dashboard_order_channels VALUES('old-order','explica')")
+  sql.exec(readFileSync(new URL('../migrations/0001_dashboard_channels.sql',import.meta.url),'utf8'))
+  assert.equal(sql.prepare("SELECT channel FROM dashboard_order_channels WHERE checkout='old-order'").get().channel,'explica')
+  assert.equal((await api('visit?canal='+channel,{},visitor)).status,204)
+  await buy(channel)
+  await event()
+  const login=await api('admin/login',{password:env.DASHBOARD_PASSWORD})
+  const session=login.headers.get('set-cookie').split(';')[0]
+  const stats=async key=>(await api('admin/stats'+(key?'?canal='+key:''),{},session)).json()
+  for(const key of [null,channel]){
+   const report=await stats(key)
+   assert.equal(report.visitors,1)
+   assert.equal(report.sales.buyers,1)
+  }
+  const history=await stats('historias')
+  assert.equal(history.visitors,1)
+  assert.equal(history.sales.buyers,0)
+ }
 })

@@ -1,6 +1,7 @@
-const requestedChannel=new URLSearchParams(location.search).get('canal')
-const channel=['historias','explica'].includes(requestedChannel)?requestedChannel:null
-// Throttle each link independently so opening both records both channels.
+import {dashboardChannel} from './channels.js'
+
+const channel=dashboardChannel(new URLSearchParams(location.search).get('canal'))
+// Throttle each link independently so each channel can record a visit.
 const visitHour=Math.floor(Date.now()/3600000)
 function markVisit(){
  const key='pingo-visit-hour'+(channel?'-'+channel:'')

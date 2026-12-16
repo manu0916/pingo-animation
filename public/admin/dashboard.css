@@ -32,6 +32,10 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,su
 .views{flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .views a{display:inline-flex;align-items:center;min-height:44px;padding:7px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none}
 .views a:hover{background:#233658}.views a[aria-current]{color:var(--ink);border-color:var(--mint);background:var(--surface)}
+.share{margin-bottom:18px}.share label{font-size:14px;font-weight:750}
+.share-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.share input{flex:1 1 240px;min-width:0;padding:8px 12px;background:#0a152a;color:var(--ink);border:1px solid #52658c}
+.share p{margin-top:4px;font-size:14px}.share p:empty{margin:0}
 .cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .card{border:1px solid var(--line);background:var(--surface);border-radius:17px;padding:21px;min-width:0}
 .cards .card{grid-column:span 2}.cards .gross,.cards .cash{grid-column:span 3}

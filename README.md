@@ -103,7 +103,9 @@ Os pedidos de produção entram nas estatísticas quando o Asaas confirma o paga
 | --- | --- | --- |
 | Pingo Histórias | `/?canal=historias` | `/admin/?canal=historias` |
 | Pingo Explica | `/?canal=explica` | `/admin/?canal=explica` |
+| Pingo da Roça | `/?canal=roca` | `/admin/?canal=roca` |
+| Pingo Studio | `/?canal=studio` | `/admin/?canal=studio` |
 
-Use o mesmo domínio nos dois links. Em uma instalação existente, reaplique `dashboard.sql` antes de publicar a atualização para criar as tabelas de atribuição. O painel usa o mesmo login para todas as visões.
+Use o domínio principal em todos os links. Em uma instalação que já tem Pingo Histórias e Pingo Explica, aplique `npx wrangler@4 d1 migrations apply NOME_DO_BANCO --remote --config CAMINHO_DA_CONFIG` antes de publicar a atualização. A configuração local do Wrangler deve indicar o banco D1 da loja e apontar `migrations_dir` para a pasta `migrations/` deste repositório. A migração mantém os registros existentes. Uma instalação nova pode usar diretamente o `dashboard.sql` atualizado. O painel usa o mesmo login em todas as visões. Abra um canal para copiar seu link público.
 
 Cada canal conta os navegadores que acessaram seu link e os pedidos abertos por ele. A origem é registrada quando um pedido novo é criado. Um checkout reutilizado mantém a origem inicial. A visão geral em `/admin/` mantém o histórico e deduplica o mesmo navegador entre canais.

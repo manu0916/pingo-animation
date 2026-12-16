@@ -1,3 +1,5 @@
+import {channels,dashboardChannel} from '../channels.js'
+
 const el=id=>document.getElementById(id)
 const fmt=new Intl.NumberFormat('pt-BR')
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
@@ -5,16 +7,36 @@ const tz='America/Sao_Paulo'
 const dateCode=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'})
 const displayDay=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,day:'2-digit',month:'2-digit'})
 const displayTime=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,dateStyle:'short',timeStyle:'short'})
-const views=[...document.querySelectorAll('.views a')]
-const requestedChannel=new URLSearchParams(location.search).get('canal')
-const view=views.find(link=>link.dataset.channel===requestedChannel)||views[0]
-const channel=view.dataset.channel
+const params=new URLSearchParams(location.search)
+const channel=dashboardChannel(params.get('canal'))
+const range=el('range')
+const views=document.querySelector('.views')
+if(['7','30'].includes(params.get('dias')))range.value=params.get('dias')
+
+function viewUrl(key){
+ const url=new URL('/admin/',location.origin)
+ if(key)url.searchParams.set('canal',key)
+ if(range.value!=='all')url.searchParams.set('dias',range.value)
+ return url.pathname+url.search
+}
+const links=new Map()
+for(const [key,label] of [[null,'Visão geral'],...channels]){
+ const link=document.createElement('a')
+ link.textContent=label
+ link.href=viewUrl(key)
+ if(key===channel)link.setAttribute('aria-current','page')
+ links.set(key,link)
+ views.append(link)
+}
 if(channel){
- views[0].removeAttribute('aria-current')
- view.setAttribute('aria-current','page')
- el('view-title').textContent=view.textContent
+ const title=channels.get(channel)
+ el('view-title').textContent=title
  el('view-description').textContent='Visitas, vendas e entregas do link deste canal'
- document.title=view.textContent+' · Pingo Studio'
+ document.title=title==='Pingo Studio'?'Pingo Studio · Painel de vendas':title+' · Pingo Studio'
+ const publicUrl=new URL('/',location.origin)
+ publicUrl.searchParams.set('canal',channel)
+ el('public-link').value=publicUrl.href
+ el('share').hidden=false
 }
 let activeRequest=0
 async function api(path,body={}){
@@ -67,19 +89,26 @@ function render(data){
 async function load(sync=false){
  const attempt=++activeRequest
  el('refresh').disabled=true
+ el('retry').hidden=true
+ notice(sync?'Atualizando indicadores…':'Carregando painel…')
  try{
-  const params=new URLSearchParams({days:el('range').value})
+  const params=new URLSearchParams({days:range.value})
   if(channel)params.set('canal',channel)
   if(sync)params.set('sync','1')
   const data=await api('stats?'+params)
   if(attempt!==activeRequest)return
+  render(data)
   loggedIn(true)
   notice()
-  render(data)
  }catch(error){
   if(attempt!==activeRequest)return
   if(error.status===401){loggedIn(false);notice()}
-  else notice(error.status===429?'Aguarde alguns minutos antes de atualizar de novo.':'Não foi possível carregar os indicadores agora.')
+  else{
+   const visible=!el('dashboard').hidden
+   el('retry').hidden=visible
+   const message=error.status===429?'Aguarde alguns minutos antes de atualizar de novo.':'Não foi possível carregar os indicadores agora.'
+   notice(message+(visible?' Os números exibidos são da última consulta.':''))
+  }
  }finally{
   if(attempt===activeRequest)el('refresh').disabled=false
  }
@@ -101,5 +130,21 @@ el('logout').addEventListener('click',async()=>{
  catch{notice('Não foi possível sair agora.')}
 })
 el('refresh').addEventListener('click',()=>load(true))
-el('range').addEventListener('change',()=>load())
+el('retry').addEventListener('click',()=>load())
+range.addEventListener('change',()=>{
+ history.replaceState(null,'',viewUrl(channel))
+ for(const [key,link] of links)link.href=viewUrl(key)
+ load()
+})
+el('copy-link').addEventListener('click',async()=>{
+ const input=el('public-link')
+ try{
+  await navigator.clipboard.writeText(input.value)
+  el('copy-status').textContent='Link copiado.'
+ }catch{
+  input.focus()
+  input.select()
+  el('copy-status').textContent='Link selecionado. Use o comando Copiar.'
+ }
+})
 load()
