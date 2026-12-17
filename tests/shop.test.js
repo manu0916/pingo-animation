@@ -15,7 +15,7 @@ function setup({legacyChannels=false}={}){
  const readSql=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
  sql.exec(readSql('schema.sql'))
  const dashboard=readSql('dashboard.sql')
- sql.exec(legacyChannels?dashboard.replaceAll(",'roca','studio'",''):dashboard)
+ sql.exec(legacyChannels?dashboard.replaceAll(",'roca','studio','youtube'",''):dashboard)
  const DB={
   prepare(text){
    const s=sql.prepare(text)
@@ -314,7 +314,7 @@ test('painel privado agrega vendas, downloads e visitas por canal sem duplicar e
 })
 
 test('migração preserva os canais antigos e atribui visitas e compras aos novos links',async()=>{
- for(const channel of ['roca','noticias']){
+ for(const channel of ['roca','noticias','youtube']){
   const {buy,event,env,sql}=setup({legacyChannels:true})
   env.DASHBOARD_PASSWORD='senha-exclusiva-de-teste-longuissima'
   const api=(path,body={},cookie)=>analytics(new Request(origin+'/api/'+path,{
@@ -324,6 +324,10 @@ test('migração preserva os canais antigos e atribui visitas e compras aos novo
   const visitor=oldVisit.headers.get('set-cookie').split(';')[0]
   sql.exec("INSERT INTO dashboard_order_channels VALUES('old-order','explica')")
   sql.exec(readFileSync(new URL('../migrations/0001_dashboard_channels.sql',import.meta.url),'utf8'))
+  if(channel==='youtube'){
+   assert.equal((await api('visit?canal=noticias',{},visitor)).status,204)
+   sql.exec(readFileSync(new URL('../migrations/0002_youtube_channel.sql',import.meta.url),'utf8'))
+  }
   assert.equal(sql.prepare("SELECT channel FROM dashboard_order_channels WHERE checkout='old-order'").get().channel,'explica')
   if(channel==='noticias')assert.equal((await api('visit?canal=studio',{},visitor)).status,204)
   assert.equal((await api('visit?canal='+channel,{},visitor)).status,204)
@@ -344,5 +348,10 @@ test('migração preserva os canais antigos e atribui visitas e compras aos novo
   const history=await stats('historias')
   assert.equal(history.visitors,1)
   assert.equal(history.sales.buyers,0)
+  if(channel==='youtube'){
+   const noticias=await stats('noticias')
+   assert.equal(noticias.visitors,1)
+   assert.equal(noticias.sales.buyers,0)
+  }
  }
 })

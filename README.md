@@ -105,8 +105,10 @@ Os pedidos de produção entram nas estatísticas quando o Asaas confirma o paga
 | Pingo Explica | `/?canal=explica` | `/admin/?canal=explica` |
 | Pingo da Roça | `/?canal=roca` | `/admin/?canal=roca` |
 | Pingo Studio | `/?canal=noticias` | `/admin/?canal=noticias` |
+| YouTube | `/?canal=youtube` | `/admin/?canal=youtube` |
 
 Os endereços anteriores com `canal=studio` continuam usando o mesmo histórico.
+O atalho `/youtube` abre o link da loja para YouTube.
 
 Use o domínio principal em todos os links. Em uma instalação que já tem Pingo Histórias e Pingo Explica, aplique `npx wrangler@4 d1 migrations apply NOME_DO_BANCO --remote --config CAMINHO_DA_CONFIG` antes de publicar a atualização. A configuração local do Wrangler deve indicar o banco D1 da loja e apontar `migrations_dir` para a pasta `migrations/` deste repositório. A migração mantém os registros existentes. Uma instalação nova pode usar diretamente o `dashboard.sql` atualizado. O painel usa o mesmo login em todas as visões. Abra um canal para copiar seu link público.
 
