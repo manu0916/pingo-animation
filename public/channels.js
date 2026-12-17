@@ -3,7 +3,8 @@ export const channels = new Map([
  ['explica','Pingo Explica'],
  ['roca','Pingo da Roça'],
  ['noticias','Pingo Studio'],
- ['youtube','YouTube']
+ ['youtube','YouTube'],
+ ['cog','Pingo.Cog']
 ])
 
 export function dashboardChannel(value){

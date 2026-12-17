@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS dashboard_visitors (
 );
 CREATE INDEX IF NOT EXISTS dashboard_visitors_by_date ON dashboard_visitors(last_seen);
 CREATE TABLE IF NOT EXISTS dashboard_channel_visitors (
- channel TEXT NOT NULL CHECK(channel IN ('historias','explica','roca','studio','youtube')),
+ channel TEXT NOT NULL CHECK(channel IN ('historias','explica','roca','studio','youtube','cog')),
  visitor TEXT NOT NULL,
  last_seen INTEGER NOT NULL,
  PRIMARY KEY(channel,visitor)
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS dashboard_channel_visitors (
 CREATE INDEX IF NOT EXISTS dashboard_channel_visitors_by_date ON dashboard_channel_visitors(channel,last_seen);
 CREATE TABLE IF NOT EXISTS dashboard_order_channels (
  checkout TEXT PRIMARY KEY,
- channel TEXT NOT NULL CHECK(channel IN ('historias','explica','roca','studio','youtube'))
+ channel TEXT NOT NULL CHECK(channel IN ('historias','explica','roca','studio','youtube','cog'))
 );
 CREATE INDEX IF NOT EXISTS dashboard_order_channels_by_channel ON dashboard_order_channels(channel,checkout);
 CREATE TRIGGER IF NOT EXISTS dashboard_order_channel_cleanup

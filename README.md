@@ -105,6 +105,7 @@ Os pedidos de produção entram nas estatísticas quando o Asaas confirma o paga
 | Pingo Explica | `/?canal=explica` | `/admin/?canal=explica` |
 | Pingo da Roça | `/?canal=roca` | `/admin/?canal=roca` |
 | Pingo Studio | `/?canal=noticias` | `/admin/?canal=noticias` |
+| Pingo.Cog | `/?canal=cog` | `/admin/?canal=cog` |
 | YouTube | `/?canal=youtube` | `/admin/?canal=youtube` |
 
 Os endereços anteriores com `canal=studio` continuam usando o mesmo histórico.
