@@ -70,13 +70,14 @@ all('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close())
 all('dialog').forEach(el=>el.onclick=e=>{if(e.target===el&&e.clientX<el.getBoundingClientRect().left)el.close()})
 let config={},seq=0
 let selections={ebook:true,kit:false}
-const comboSavings=brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)
+const comboSavings=brl(offers.ebook.cents+offers.kit.cents+offers.virais.cents-offers.trio.cents)
 const cfg=fetch('/api/config'+(channel==='cog'?'?canal=cog':''),{cache:'no-store'})
  .then(r=>r.ok?r.json():{}).then(v=>{
   config=v
   if(v.cogOffers){
+   $('#virais').hidden=false
    for(const el of all('[data-cog-label]'))el.textContent='Ver opções de compra '
-   $('[data-combo-price]').textContent=brl(offers.combo.cents)
+   $('[data-combo-price]').textContent=brl(offers.trio.cents)
    $('[data-combo-savings]').textContent=comboSavings
    $('#cog-combo').hidden=false
    $('#cog-combo-footer').hidden=false
@@ -109,7 +110,7 @@ function contact(){
 }
 function info(back=false){
  openPanel('Termos e privacidade')
- node('p',config.cogOffers?`${products.ebook.name} por ${brl(offers.ebook.cents)}, ${products.kit.name} por ${brl(offers.kit.cents)} ou os dois por ${brl(offers.combo.cents)}. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.`:
+ node('p',config.cogOffers?`${products.ebook.name} por ${brl(offers.ebook.cents)}, ${products.kit.name} por ${brl(offers.kit.cents)} ou os dois por ${brl(offers.combo.cents)}. Animações Virais custa R$ 19,99, com o kit R$ 21,99, com Vídeos com IA e SuperSkill R$ 24,99 ou com ambos R$ 27,99. As referências são para estudo e não incluem licença de republicação. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.`:
   'R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
  node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve os arquivos da sua compra. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
  node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias. Um identificador de navegador com duração de até um ano ajuda a contar visitantes, sem usar o nome do comprador. A loja registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
@@ -141,16 +142,16 @@ async function buy(initialOffer){
  ++seq
  await cfg
  if(!config.ready)return offline()
- if(config.cogOffers&&initialOffer==='combo')selections={ebook:true,kit:true}
+ if(config.cogOffers&&Object.hasOwn(offers,initialOffer))selections=Object.fromEntries(offers[initialOffer].products.map(id=>[id,true]))
  openPanel(config.cogOffers?'Sua compra':'Vídeos com IA')
  const choices=[]
  let summary,comboNote,total
  if(config.cogOffers){
   const group=node('fieldset','','offer-list')
   const legend=document.createElement('legend')
-  legend.textContent='Marque um ou os dois produtos'
+  legend.textContent='Escolha seus produtos'
   group.append(legend)
-  for(const id of ['ebook','kit']){
+  for(const id of ['ebook','kit','virais']){
    const label=document.createElement('label')
    const input=document.createElement('input')
    input.type='checkbox'
@@ -159,7 +160,7 @@ async function buy(initialOffer){
    const name=document.createElement('strong')
    name.textContent=offers[id].name
    const description=document.createElement('small')
-   description.textContent=id==='ebook'?'52 páginas + SuperSkill de animação':'Guia em português com exemplos e links oficiais'
+   description.textContent=id==='virais'?'40 vídeos de referência + 80 prompts':id==='ebook'?'52 páginas + SuperSkill de animação':'Guia em português com exemplos e links oficiais'
    detail.append(name,description)
    const price=document.createElement('strong')
    price.className='offer-price'
@@ -199,7 +200,7 @@ async function buy(initialOffer){
  terms.onclick=e=>{e.preventDefault();info(true)}
  span.append('Li e aceito os ',terms,'.')
  label.append(check,span)
- const selected=()=>!config.cogOffers?'ebook':selections.ebook?(selections.kit?'combo':'ebook'):selections.kit?'kit':null
+ const selected=()=>!config.cogOffers?'ebook':Object.keys(offers).find(id=>Object.keys(products).every(p=>Boolean(selections[p])===offers[id].products.includes(p)))
  const paymentLabel=config.pixEnabled?'Gerar Pix':'Ir ao Asaas'
  const btn=action(paymentLabel,async()=>{
   const offer=selected()
@@ -233,7 +234,12 @@ async function buy(initialOffer){
   const offer=selected()
   const price=offer?brl(offers[offer].cents):null
   if(summary){
-   const isCombo=offer==='combo'
+   const items=offers[offer]?.products||[]
+   const isCombo=items.length>1
+   if(isCombo){
+    comboNote.firstChild.textContent=offer==='trio'?'Melhor oferta':'Combo'
+    comboNote.lastChild.textContent='Você economiza '+brl(items.reduce((n,id)=>n+offers[id].cents,0)-offers[offer].cents)
+   }
    comboNote.hidden=!isCombo
    summary.classList.toggle('offer-summary-highlight',isCombo)
    total.textContent=price?'Total '+price:'Selecione pelo menos um produto.'

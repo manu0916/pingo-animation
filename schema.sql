@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS orders(
  created INTEGER NOT NULL,
  state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','paid','closed','revoked')),
  payment TEXT UNIQUE,
- offer TEXT NOT NULL DEFAULT 'ebook' CHECK(offer IN ('ebook','kit','combo')),
+ offer TEXT NOT NULL DEFAULT 'ebook' CHECK(offer IN ('ebook','kit','combo','virais','dupla','colecao','trio')),
  amount INTEGER NOT NULL DEFAULT 1499 CHECK(amount>0),
  downloads INTEGER NOT NULL DEFAULT 0
 );

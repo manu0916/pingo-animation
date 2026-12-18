@@ -262,7 +262,11 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
  for(const [offer,amount,expected] of [
   ['ebook',1499,['ebook']],
   ['kit',999,['kit']],
-  ['combo',1799,['ebook','kit']]
+  ['combo',1799,['ebook','kit']],
+  ['virais',1999,['virais']],
+  ['dupla',2499,['ebook','virais']],
+  ['colecao',2199,['kit','virais']],
+  ['trio',2799,['ebook','kit','virais']]
  ]){
   const {env,req,event,calls,sql}=setup()
   env.PIX_ADDRESS_KEY='chave-ficticia'
@@ -270,7 +274,7 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
   if(offer!=='ebook'){
    assert.equal((await req('checkout',{...request,channel:'youtube'})).status,400)
    const head=env.BOOKS.head
-   env.BOOKS.head=async key=>key==='kit-melhores-skills.zip'?null:head(key)
+   env.BOOKS.head=async key=>key===(expected.includes('kit')?'kit-melhores-skills.zip':'animacoes-virais.zip')?null:head(key)
    assert.equal((await req('checkout',request)).status,503)
    assert.equal(calls.length,0)
    env.BOOKS.head=head
@@ -295,7 +299,7 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
   env.payment={...payment,value:0.01}
   assert.equal((await req('download',{checkout,product:expected[0]},cookie)).status,409)
   env.payment=payment
-  for(const [product,file] of [['ebook','pingo-completo.zip'],['kit','kit-melhores-skills.zip']]){
+  for(const [product,file] of [['ebook','pingo-completo.zip'],['kit','kit-melhores-skills.zip'],['virais','animacoes-virais.zip']]){
    const result=await req('download',{checkout,product},cookie)
    if(expected.includes(product)){
     assert.equal(result.status,200)
