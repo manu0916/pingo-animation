@@ -104,7 +104,7 @@ function contact(){
 }
 function info(back=false){
  openPanel('Termos e privacidade')
- node('p',config.cogOffers?'E-book Vídeos com IA + SuperSkill por R$ 14,99, Kit com 20 Skills Atualizadas por R$ 9,99 ou os dois por R$ 17,99. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.':
+ node('p',config.cogOffers?`${products.ebook.name} por ${brl(offers.ebook.cents)}, ${products.kit.name} por ${brl(offers.kit.cents)} ou os dois por ${brl(offers.combo.cents)}. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.`:
   'R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
  node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve os arquivos da sua compra. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
  node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias. Um identificador de navegador com duração de até um ano ajuda a contar visitantes, sem usar o nome do comprador. A loja registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')

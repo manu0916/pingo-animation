@@ -270,7 +270,7 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
   if(offer!=='ebook'){
    assert.equal((await req('checkout',{...request,channel:'youtube'})).status,400)
    const head=env.BOOKS.head
-   env.BOOKS.head=async key=>key==='kit-20-skills.zip'?null:head(key)
+   env.BOOKS.head=async key=>key==='kit-melhores-skills.zip'?null:head(key)
    assert.equal((await req('checkout',request)).status,503)
    assert.equal(calls.length,0)
    env.BOOKS.head=head
@@ -295,7 +295,7 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
   env.payment={...payment,value:0.01}
   assert.equal((await req('download',{checkout,product:expected[0]},cookie)).status,409)
   env.payment=payment
-  for(const [product,file] of [['ebook','pingo-completo.zip'],['kit','kit-20-skills.zip']]){
+  for(const [product,file] of [['ebook','pingo-completo.zip'],['kit','kit-melhores-skills.zip']]){
    const result=await req('download',{checkout,product},cookie)
    if(expected.includes(product)){
     assert.equal(result.status,200)
@@ -322,7 +322,7 @@ test('checkout hospedado da Cog confirma o combo, envia os dois ZIPs e preserva 
  const order={id:env.nextCheckout,items:[{quantity:1,value:17.99}]}
  assert.equal((await event({id:'evt_wrong',event:'CHECKOUT_PAID',checkout:{...order,items:[{quantity:1,value:14.99}]}})).status,422)
  assert.equal((await event({id:'evt_combo',event:'CHECKOUT_PAID',checkout:order})).status,200)
- assert.deepEqual(JSON.parse(mails().at(-1).opts.body).attachments.map(file=>file.filename),['pingo-completo.zip','kit-20-skills.zip'])
+ assert.deepEqual(JSON.parse(mails().at(-1).opts.body).attachments.map(file=>file.filename),['pingo-completo.zip','kit-melhores-skills.zip'])
 })
 test('painel privado agrega vendas, downloads e visitas por canal sem duplicar eventos',async()=>{
  const {buy,event,env,req,sql}=setup()
