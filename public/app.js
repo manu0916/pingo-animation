@@ -79,6 +79,7 @@ const cfg=fetch('/api/config'+(channel==='cog'?'?canal=cog':''),{cache:'no-store
    $('[data-combo-price]').textContent=brl(offers.combo.cents)
    $('[data-combo-savings]').textContent=comboSavings
    $('#cog-combo').hidden=false
+   $('#cog-combo-footer').hidden=false
    $('#cog-offers-summary').hidden=false
   }
  }).catch(()=>{})

@@ -6,6 +6,7 @@ body{background:var(--ink);color:#fff;font:500 16px/1.55 DM,sans-serif;margin:0}
 a{text-decoration:none;color:inherit}
 button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0}
 button:disabled{cursor:default;opacity:.55}
+button[hidden]{display:none}
 button,a,summary{touch-action:manipulation;transition:color .2s,background-color .2s,transform .25s,box-shadow .25s}
 :focus-visible{outline:3px solid var(--mint);outline-offset:5px}
 .skip{position:absolute;top:-90px;background:var(--ink);z-index:20;padding:10px}
