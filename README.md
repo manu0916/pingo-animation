@@ -1,8 +1,8 @@
 # Pingo Studio · Vídeos com IA
 
-Loja em português para um e-book em PDF e uma superskill de animação, em um único pacote ZIP, por R$ 14,99. A página usa HTML, CSS, JavaScript, fontes locais e uma amostra com o primeiro capítulo. O backend usa Cloudflare Pages Functions, D1 e R2 privado. A compra abre o checkout hospedado do Asaas, com Pix e cartão de crédito à vista.
+Na página principal e em todos os canais, a loja oferece Vídeos com IA + SuperSkill por R$ 14,99, o Kit com as Melhores Skills do Momento por R$ 9,99 e Animações Virais por R$ 19,99. O comprador pode combinar dois produtos ou levar os três por R$ 27,99. Os preços de cada combinação estão em `public/offers.js`. O canal identifica a origem das visitas e vendas.
 
-O link do Pingo.Cog também oferece o Kit com as Melhores Skills do Momento por R$ 9,99 e o combo dos dois produtos por R$ 17,99. Em uma instalação existente, aplique a migração `0004_cog_offers.sql` antes de publicar e envie `kit-melhores-skills.zip` para o mesmo bucket privado. O kit é liberado em “Minha compra”. O combo dá acesso aos dois ZIPs mediante uma cobrança.
+O backend usa Cloudflare Pages Functions, D1 e R2 privado. Em instalações existentes, aplique as migrações pendentes até `0005_animacoes.sql` em ordem e mantenha `pingo-completo.zip`, `kit-melhores-skills.zip` e `animacoes-virais.zip` no bucket privado. Cada combo gera uma cobrança e libera os arquivos dos produtos escolhidos em “Minha compra”.
 
 **Estado inicial** — As vendas permanecem desligadas sem configuração. A amostra pode ser lida normalmente. Os testes do repositório usam respostas simuladas. Valide o fluxo no Sandbox do Asaas antes de ativar a produção.
 
@@ -111,7 +111,7 @@ Os pedidos de produção entram nas estatísticas quando o Asaas confirma o paga
 | YouTube | `/?canal=youtube` | `/admin/?canal=youtube` |
 
 Os endereços anteriores com `canal=studio` continuam usando o mesmo histórico.
-O atalho `/youtube` abre o link da loja para YouTube.
+Os atalhos `/youtube` e `/cog` abrem os links da loja para YouTube e Pingo.Cog.
 
 Use o domínio principal em todos os links. Em uma instalação que já tem Pingo Histórias e Pingo Explica, aplique `npx wrangler@4 d1 migrations apply NOME_DO_BANCO --remote --config CAMINHO_DA_CONFIG` antes de publicar a atualização. A configuração local do Wrangler deve indicar o banco D1 da loja e apontar `migrations_dir` para a pasta `migrations/` deste repositório. A migração mantém os registros existentes. Uma instalação nova pode usar diretamente o `dashboard.sql` atualizado. O painel usa o mesmo login em todas as visões. Abra um canal para copiar seu link público.
 

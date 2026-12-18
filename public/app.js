@@ -71,10 +71,10 @@ all('dialog').forEach(el=>el.onclick=e=>{if(e.target===el&&e.clientX<el.getBound
 let config={},seq=0
 let selections={ebook:true,kit:false}
 const comboSavings=brl(offers.ebook.cents+offers.kit.cents+offers.virais.cents-offers.trio.cents)
-const cfg=fetch('/api/config'+(channel==='cog'?'?canal=cog':''),{cache:'no-store'})
+const cfg=fetch('/api/config',{cache:'no-store'})
  .then(r=>r.ok?r.json():{}).then(v=>{
   config=v
-  if(v.cogOffers){
+  if(v.catalogEnabled){
    $('#virais').hidden=false
    for(const el of all('[data-cog-label]'))el.textContent='Ver opções de compra '
    $('[data-combo-price]').textContent=brl(offers.trio.cents)
@@ -110,7 +110,7 @@ function contact(){
 }
 function info(back=false){
  openPanel('Termos e privacidade')
- node('p',config.cogOffers?`${products.ebook.name} por ${brl(offers.ebook.cents)}, ${products.kit.name} por ${brl(offers.kit.cents)} ou os dois por ${brl(offers.combo.cents)}. Animações Virais custa R$ 19,99, com o kit R$ 21,99, com Vídeos com IA e SuperSkill R$ 24,99 ou com ambos R$ 27,99. As referências são para estudo e não incluem licença de republicação. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.`:
+ node('p',config.catalogEnabled?`${products.ebook.name} por ${brl(offers.ebook.cents)}, ${products.kit.name} por ${brl(offers.kit.cents)} ou os dois por ${brl(offers.combo.cents)}. Animações Virais custa R$ 19,99, com o kit R$ 21,99, com Vídeos com IA e SuperSkill R$ 24,99 ou com ambos R$ 27,99. As referências são para estudo e não incluem licença de republicação. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.`:
   'R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
  node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve os arquivos da sua compra. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
  node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias. Um identificador de navegador com duração de até um ano ajuda a contar visitantes, sem usar o nome do comprador. A loja registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
@@ -142,11 +142,11 @@ async function buy(initialOffer){
  ++seq
  await cfg
  if(!config.ready)return offline()
- if(config.cogOffers&&Object.hasOwn(offers,initialOffer))selections=Object.fromEntries(offers[initialOffer].products.map(id=>[id,true]))
- openPanel(config.cogOffers?'Sua compra':'Vídeos com IA')
+ if(config.catalogEnabled&&Object.hasOwn(offers,initialOffer))selections=Object.fromEntries(offers[initialOffer].products.map(id=>[id,true]))
+ openPanel(config.catalogEnabled?'Sua compra':'Vídeos com IA')
  const choices=[]
  let summary,comboNote,total
- if(config.cogOffers){
+ if(config.catalogEnabled){
   const group=node('fieldset','','offer-list')
   const legend=document.createElement('legend')
   legend.textContent='Escolha seus produtos'
@@ -184,7 +184,7 @@ async function buy(initialOffer){
   total.className='offer-total'
   summary.append(comboNote,total)
  }
- if(!config.cogOffers){
+ if(!config.catalogEnabled){
   node('p',config.pixEnabled?'E-book de 52 páginas + superskill de animação por R$ 14,99 via Pix.':'E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
   node('p','Após a confirmação, baixe os arquivos em “Minha compra” neste navegador em até 7 dias a partir do pedido.')
   if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos os arquivos ao e-mail informado no Asaas.')
@@ -200,7 +200,7 @@ async function buy(initialOffer){
  terms.onclick=e=>{e.preventDefault();info(true)}
  span.append('Li e aceito os ',terms,'.')
  label.append(check,span)
- const selected=()=>!config.cogOffers?'ebook':Object.keys(offers).find(id=>Object.keys(products).every(p=>Boolean(selections[p])===offers[id].products.includes(p)))
+ const selected=()=>!config.catalogEnabled?'ebook':Object.keys(offers).find(id=>Object.keys(products).every(p=>Boolean(selections[p])===offers[id].products.includes(p)))
  const paymentLabel=config.pixEnabled?'Gerar Pix':'Ir ao Asaas'
  const btn=action(paymentLabel,async()=>{
   const offer=selected()
@@ -224,7 +224,7 @@ async function buy(initialOffer){
    location.assign(dest.href)
   }catch(e){fail(e)}
  })
- if(config.cogOffers){
+ if(config.catalogEnabled){
   if(!config.pixEnabled)node('p','Pagamento à vista via Pix ou cartão de crédito no Asaas.')
   node('p','Após pagar, baixe os arquivos em “Minha compra” neste navegador em até 7 dias.')
   if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos os arquivos ao e-mail informado no Asaas.')
@@ -326,7 +326,7 @@ async function order(attempt=0,id=++seq,checkout){
     e.currentTarget.disabled=true
     try{
      const previousOffer=activeOrder?.offer??'ebook'
-     const result=await call('checkout',{accepted:true,replaceLegacy:true,channel:previousOffer==='ebook'?channel:'cog',offer:previousOffer})
+     const result=await call('checkout',{accepted:true,replaceLegacy:true,channel,offer:previousOffer})
      await order(0,++seq,result.checkout)
     }catch(err){fail(err)}
    })

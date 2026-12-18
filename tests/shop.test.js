@@ -258,7 +258,36 @@ test('Pix por pedido na loja, confirmação autenticada e download restrito',asy
  await event({id:'evt_refund_pix',event:'PAYMENT_REFUNDED',payment})
  assert.equal((await req('download',{},cookie)).status,403)
 })
-test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos',async()=>{
+test('a página principal e todos os canais oferecem o trio sem misturar a origem dos pedidos',async()=>{
+ for(const channel of [null,'historias','explica','roca','noticias','studio','youtube','cog','invalido']){
+  const {req,sql,calls}=setup()
+  const config=await (await req('config'+(channel?'?canal='+channel:''),{}, {},'GET')).json()
+  assert.equal(config.catalogEnabled,true,channel||'página principal')
+  assert.equal(config.cogOffers,true) // Compatibilidade com versões anteriores da loja.
+  const result=await req('checkout',{accepted:true,channel,offer:'trio',price:0.01})
+  assert.equal(result.status,200)
+  const payload=JSON.parse(calls[0].opts.body)
+  assert.equal(payload.items[0].value,27.99)
+  const source=channel==='invalido'?null:channel==='studio'?'noticias':channel
+  const stored=source==='noticias'?'studio':source
+  assert.equal(sql.prepare('SELECT channel FROM dashboard_order_channels WHERE checkout=?').get(checkout)?.channel??null,stored)
+  assert.equal(payload.callback.successUrl,origin+'/?'+(source?'canal='+source+'&':'')+'pedido=retorno')
+ }
+})
+test('o catálogo depende da configuração da loja e só aceita ofertas cadastradas',async()=>{
+ const {env,req,calls}=setup()
+ const config=async()=> (await req('config',{}, {},'GET')).json()
+ for(const offer of ['inexistente','constructor',[]]){
+  assert.equal((await req('checkout',{accepted:true,offer})).status,400)
+ }
+ assert.equal(calls.length,0)
+ env.BOOKS.head=async()=>null
+ assert.equal((await config()).catalogEnabled,false)
+ env.BOOKS.head=async()=>({size:100})
+ env.WEBHOOK_TOKEN=''
+ assert.equal((await config()).catalogEnabled,false)
+})
+test('ofertas usam o preço do pedido e só entregam os arquivos adquiridos',async()=>{
  for(const [offer,amount,expected] of [
   ['ebook',1499,['ebook']],
   ['kit',999,['kit']],
@@ -270,17 +299,14 @@ test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos'
  ]){
   const {env,req,event,calls,sql}=setup()
   env.PIX_ADDRESS_KEY='chave-ficticia'
-  const request={accepted:true,channel:'cog',offer,price:0.01}
+  const request={accepted:true,channel:'youtube',offer,price:0.01}
   if(offer!=='ebook'){
-   assert.equal((await req('checkout',{...request,channel:'youtube'})).status,400)
    const head=env.BOOKS.head
    env.BOOKS.head=async key=>key===(expected.includes('kit')?'kit-melhores-skills.zip':'animacoes-virais.zip')?null:head(key)
    assert.equal((await req('checkout',request)).status,503)
    assert.equal(calls.length,0)
    env.BOOKS.head=head
   }
-  assert.equal((await (await req('config?canal=cog',{}, {},'GET')).json()).cogOffers,true)
-  assert.equal((await (await req('config?canal=youtube',{}, {},'GET')).json()).cogOffers,false)
   const response=await req('checkout',request)
   assert.equal(response.status,200)
   const cookie={Cookie:response.headers.get('Set-Cookie').split(';')[0]}
