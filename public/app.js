@@ -70,11 +70,15 @@ all('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close())
 all('dialog').forEach(el=>el.onclick=e=>{if(e.target===el&&e.clientX<el.getBoundingClientRect().left)el.close()})
 let config={},seq=0
 let selections={ebook:true,kit:false}
+const comboSavings=brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)
 const cfg=fetch('/api/config'+(channel==='cog'?'?canal=cog':''),{cache:'no-store'})
  .then(r=>r.ok?r.json():{}).then(v=>{
   config=v
   if(v.cogOffers){
    for(const el of all('[data-cog-label]'))el.textContent='Ver opções de compra '
+   $('[data-combo-price]').textContent=brl(offers.combo.cents)
+   $('[data-combo-savings]').textContent=comboSavings
+   $('#cog-combo').hidden=false
    $('#cog-offers-summary').hidden=false
   }
  }).catch(()=>{})
@@ -171,7 +175,7 @@ async function buy(){
   badge.className='combo-badge'
   badge.textContent='Melhor oferta'
   const savings=document.createElement('span')
-  savings.textContent='Você economiza '+brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)
+  savings.textContent='Você economiza '+comboSavings
   comboNote.append(badge,savings)
   total=document.createElement('p')
   total.className='offer-total'

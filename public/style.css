@@ -37,6 +37,11 @@ em{color:var(--yellow);font-style:normal;position:relative}
 em svg{position:absolute;bottom:0;left:1%;width:98%;height:.23em;transform:translateY(16%) rotate(-1deg);animation:sweep .7s .35s both}
 p{font:450 18px/1.62 DM,sans-serif;color:var(--muted)}
 .pitch p{font-size:clamp(17px,1.47vw,20px);max-width:490px;width:90%;margin:0 0 33px}
+.hero-combo{width:min(100%,440px);margin:0 0 18px;padding:12px 15px;text-align:left;border:1px solid var(--mint);border-radius:13px;background:#102e43}
+.hero-combo-savings,.hero-combo-price{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.hero-combo-savings{color:var(--mint);font-size:14px}
+.hero-combo-price{justify-content:space-between;margin-top:5px;font-size:15px}
+.hero-combo-price strong{font:900 24px/1.15 Nunito,sans-serif;white-space:nowrap}
 .actions{gap:clamp(19px,2.1vw,34px)}
 .primary{min-height:65px;gap:18px;padding:0 29px;font-size:19px;border-radius:16px;box-shadow:0 4px 0 #d58e0c,0 10px 38px #ffb71623}
 .primary .icon{stroke-width:2.6;transition:transform .2s}
@@ -150,6 +155,7 @@ dialog .close{position:absolute;right:14px;top:14px}
 .wrap{width:91%}.top{padding:0 17px}nav{font-size:14px}.primary{font-size:17px;padding:0 19px;gap:10px}.see{font-size:15px}.pitch p{font-size:17px}.scrub{width:74%;left:13%;bottom:-5%}summary{font-size:18px}.logo{font-size:23px}
 }
 @media(max-width:850px){
+.hero-combo{margin-inline:auto}
 nav{display:none}.wrap{width:min(90%,650px)}.grid{grid-template-columns:1fr;text-align:center;padding:48px 0 56px}.tag,.pitch p{margin-inline:auto}.pitch p{max-width:475px;width:100%;text-wrap:pretty}.actions,.safe{justify-content:center}.studio{width:min(91%,455px);margin:52px auto 0}.hero{background:radial-gradient(ellipse 72% 46% at 53% 76%,#135ec4,#0b2760 46%,transparent),#08132e}
 h1{font-size:clamp(38px,10vw,72px);margin:18px 0 24px}.facts ul{grid-template-columns:1fr 1fr;gap:22px 0}.facts li:nth-child(3){border:0}.facts li{justify-content:start;padding-left:10%;font-size:16px}.lessonlist{display:block}.block,.end{padding-block:70px}.preview{display:flex;flex-direction:column-reverse;text-align:center;gap:54px}.reader{width:100%}footer{flex-direction:column}.film{width:170%}
 }
