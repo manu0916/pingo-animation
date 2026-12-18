@@ -138,7 +138,7 @@ async function buy(){
  if(!config.ready)return offline()
  openPanel(config.cogOffers?'Sua compra':'Vídeos com IA')
  const choices=[]
- let total
+ let summary,comboNote,total
  if(config.cogOffers){
   const group=node('fieldset','','offer-list')
   const legend=document.createElement('legend')
@@ -163,9 +163,19 @@ async function buy(){
    choices.push(input)
    input.onchange=()=>{selections[id]=input.checked;update()}
   }
-  node('p','Leve os dois por '+brl(offers.combo.cents)+' e economize '+brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)+'.','combo-note')
-  total=node('p','','offer-total')
-  total.setAttribute('role','status')
+  summary=node('div','','offer-summary')
+  summary.setAttribute('role','status')
+  comboNote=document.createElement('div')
+  comboNote.className='combo-note'
+  const badge=document.createElement('strong')
+  badge.className='combo-badge'
+  badge.textContent='Melhor oferta'
+  const savings=document.createElement('span')
+  savings.textContent='Você economiza '+brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)
+  comboNote.append(badge,savings)
+  total=document.createElement('p')
+  total.className='offer-total'
+  summary.append(comboNote,total)
  }
  if(!config.cogOffers){
   node('p',config.pixEnabled?'E-book de 52 páginas + superskill de animação por R$ 14,99 via Pix.':'E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
@@ -216,7 +226,12 @@ async function buy(){
  function update(){
   const offer=selected()
   const price=offer?brl(offers[offer].cents):null
-  if(total)total.textContent=price?'Total '+price:'Selecione pelo menos um produto.'
+  if(summary){
+   const isCombo=offer==='combo'
+   comboNote.hidden=!isCombo
+   summary.classList.toggle('offer-summary-highlight',isCombo)
+   total.textContent=price?'Total '+price:'Selecione pelo menos um produto.'
+  }
   btn.textContent=price?paymentLabel+' • '+price:paymentLabel
   btn.disabled=!check.checked||!offer
  }
