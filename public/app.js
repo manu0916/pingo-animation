@@ -1,4 +1,5 @@
 import {dashboardChannel} from './channels.js'
+import {offers,products,brl} from './offers.js'
 
 const channel=dashboardChannel(new URLSearchParams(location.search).get('canal'))
 // Throttle each link independently so each channel can record a visit.
@@ -68,7 +69,15 @@ viewer.onkeydown=e=>{
 all('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close())
 all('dialog').forEach(el=>el.onclick=e=>{if(e.target===el&&e.clientX<el.getBoundingClientRect().left)el.close()})
 let config={},seq=0
-const cfg=fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(v=>config=v).catch(()=>{})
+let selections={ebook:true,kit:false}
+const cfg=fetch('/api/config'+(channel==='cog'?'?canal=cog':''),{cache:'no-store'})
+ .then(r=>r.ok?r.json():{}).then(v=>{
+  config=v
+  if(v.cogOffers){
+   for(const el of all('[data-cog-label]'))el.textContent='Ver opções de compra '
+   $('#cog-offers-summary').hidden=false
+  }
+ }).catch(()=>{})
 function node(tag,text,cls=''){
  const el=document.createElement(tag)
  el.textContent=text
@@ -95,8 +104,9 @@ function contact(){
 }
 function info(back=false){
  openPanel('Termos e privacidade')
- node('p','R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
- node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve o ZIP para manter o livro e a superskill. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
+ node('p',config.cogOffers?'E-book Vídeos com IA + SuperSkill por R$ 14,99, Kit com 20 Skills Atualizadas por R$ 9,99 ou os dois por R$ 17,99. O kit inclui o guia em português e links oficiais de instalação. As skills de terceiros seguem os termos de cada autor. O e-book e a SuperSkill são para uso pessoal.':
+  'R$ 14,99 pelo e-book Vídeos com IA e pela superskill de animação para uso pessoal. Não inclui ferramentas, assinaturas ou licença de revenda. Você pode aplicar os exercícios em seus próprios projetos.')
+ node('p','Após a confirmação, faça o download pelo mesmo navegador em até 7 dias a partir do pedido. Salve os arquivos da sua compra. Para recuperar acesso ou solicitar cancelamento, informe ao suporte o identificador da compra, sem enviar dados do cartão. Você pode exercer o direito de arrependimento em até 7 dias do recebimento.')
  node('p','O Asaas processa o pagamento. A loja usa um cookie essencial por 7 dias. Um identificador de navegador com duração de até um ano ajuda a contar visitantes, sem usar o nome do comprador. A loja registra na Cloudflare referências de pedido, confirmação, número de downloads e um identificador protegido de sessão. Limites temporários por rede ajudam a prevenir abuso. A limpeza dos registros da loja acontece nas novas compras após 30 dias.')
  if(config.emailEnabled)node('p','Quando a entrega por e-mail está ativa, consultamos o cadastro do pagador no Asaas e enviamos o pacote pelo Resend. Registramos o estado do envio e um identificador protegido do destinatário.')
  node('p','Para atendimento ou pedidos sobre seus dados, use o contato do vendedor.')
@@ -126,12 +136,44 @@ async function buy(){
  ++seq
  await cfg
  if(!config.ready)return offline()
- openPanel('Vídeos com IA')
- node('p',config.pixEnabled?'E-book de 52 páginas + superskill de animação por R$ 14,99 via Pix.':'E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
- node('p','Após a confirmação, baixe o ZIP em “Minha compra” neste navegador. O download fica disponível por 7 dias a partir do pedido.')
- if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos o ZIP ao e-mail informado no Asaas.')
+ openPanel(config.cogOffers?'Sua compra':'Vídeos com IA')
+ const choices=[]
+ let total
+ if(config.cogOffers){
+  const group=node('fieldset','','offer-list')
+  const legend=document.createElement('legend')
+  legend.textContent='Marque um ou os dois produtos'
+  group.append(legend)
+  for(const id of ['ebook','kit']){
+   const label=document.createElement('label')
+   const input=document.createElement('input')
+   input.type='checkbox'
+   input.checked=selections[id]
+   const detail=document.createElement('span')
+   const name=document.createElement('strong')
+   name.textContent=offers[id].name
+   const description=document.createElement('small')
+   description.textContent=id==='ebook'?'52 páginas + SuperSkill de animação':'Guia em português com exemplos e links oficiais'
+   detail.append(name,description)
+   const price=document.createElement('strong')
+   price.className='offer-price'
+   price.textContent=brl(offers[id].cents)
+   label.append(input,detail,price)
+   group.append(label)
+   choices.push(input)
+   input.onchange=()=>{selections[id]=input.checked;update()}
+  }
+  node('p','Leve os dois por '+brl(offers.combo.cents)+' e economize '+brl(offers.ebook.cents+offers.kit.cents-offers.combo.cents)+'.','combo-note')
+  total=node('p','','offer-total')
+  total.setAttribute('role','status')
+ }
+ if(!config.cogOffers){
+  node('p',config.pixEnabled?'E-book de 52 páginas + superskill de animação por R$ 14,99 via Pix.':'E-book de 52 páginas + superskill de animação por R$ 14,99 à vista. Pix ou cartão de crédito no Asaas.')
+  node('p','Após a confirmação, baixe os arquivos em “Minha compra” neste navegador em até 7 dias a partir do pedido.')
+  if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos os arquivos ao e-mail informado no Asaas.')
+  contact()
+ }
  if(config.mode==='sandbox')node('p','TESTE • Pagamento simulado. O download libera apenas a amostra.')
- contact()
  const label=node('label','')
  const check=document.createElement('input')
  check.type='checkbox'
@@ -141,38 +183,63 @@ async function buy(){
  terms.onclick=e=>{e.preventDefault();info(true)}
  span.append('Li e aceito os ',terms,'.')
  label.append(check,span)
- const btn=action(config.pixEnabled?'Gerar Pix • R$ 14,99':'Ir ao Asaas • R$ 14,99',async()=>{
+ const selected=()=>!config.cogOffers?'ebook':selections.ebook?(selections.kit?'combo':'ebook'):selections.kit?'kit':null
+ const paymentLabel=config.pixEnabled?'Gerar Pix':'Ir ao Asaas'
+ const btn=action(paymentLabel,async()=>{
+  const offer=selected()
   btn.disabled=true
+  check.disabled=true
+  choices.forEach(input=>input.disabled=true)
   btn.textContent='Preparando pagamento…'
   try{
-   const result=await call('checkout',{accepted:true,channel})
-   if(result.state||result.pix)return order()
+   const result=await call('checkout',{accepted:true,channel,offer})
+   if(result.state==='different_pending'){
+    openPanel('Você tem um pedido aberto')
+    node('p','Pedido em aberto de '+offers[result.offer].name+' por '+brl(result.amount)+'. Para escolher outros itens, aguarde esse pedido expirar.')
+    action('Ver pedido aberto',()=>order(0,++seq,result.checkout))
+    return contact()
+   }
+   if(result.state||result.pix)return order(0,++seq,result.checkout)
    const dest=new URL(result.url)
    if(!['https://asaas.com','https://sandbox.asaas.com'].includes(dest.origin))throw Error('Destino inválido.')
-   const saved=await call('status')
+   const saved=await call('status',{checkout:result.checkout})
    if(saved.state!=='pending')throw Error('Permita cookies deste site antes de pagar. O pedido não pôde ser recuperado.')
    location.assign(dest.href)
   }catch(e){fail(e)}
  })
- btn.disabled=true
- check.onchange=()=>btn.disabled=!check.checked
+ if(config.cogOffers){
+  if(!config.pixEnabled)node('p','Pagamento à vista via Pix ou cartão de crédito no Asaas.')
+  node('p','Após pagar, baixe os arquivos em “Minha compra” neste navegador em até 7 dias.')
+  if(!config.pixEnabled && config.emailEnabled && config.mode==='production')node('p','Também enviaremos os arquivos ao e-mail informado no Asaas.')
+  contact()
+ }
+ function update(){
+  const offer=selected()
+  const price=offer?brl(offers[offer].cents):null
+  if(total)total.textContent=price?'Total '+price:'Selecione pelo menos um produto.'
+  btn.textContent=price?paymentLabel+' • '+price:paymentLabel
+  btn.disabled=!check.checked||!offer
+ }
+ check.onchange=update
+ update()
 }
-async function download(e){
+async function download(e,checkout,product){
  e.target.disabled=true
  try{
-  const blob=await call('download')
+  const blob=await call('download',{checkout,product})
   const a=document.createElement('a')
-  a.download=config.mode==='production'?'pingo-completo.zip':'Amostra-teste.pdf'
+  a.download=config.mode==='production'?products[product].file:'Amostra-teste.pdf'
   a.href=URL.createObjectURL(blob);a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   node('p','Confira a pasta de downloads do navegador.')
  }catch(err){fail(err)}finally{e.target.disabled=false}
 }
-function showPix(pix){
- openPanel('Pague R$ 14,99 com Pix')
+function showPix(pix,checkout){
+ const amount=brl(pix.amount??offers.ebook.cents)
+ openPanel('Pague '+amount+' com Pix')
  node('p','Escaneie no app do banco ou copie o código.')
  const img=node('img','','pix-qr')
- img.alt='QR Code Pix para pagar R$ 14,99'
+ img.alt='QR Code Pix para pagar '+amount
  img.src='data:image/'+(pix.image.startsWith('/9j/')?'jpeg':'png')+';base64,'+pix.image
  const field=node('textarea','','pix-code')
  field.setAttribute('aria-label','Código Pix Copia e Cola')
@@ -183,31 +250,47 @@ function showPix(pix){
   catch{field.focus();field.select();copy.textContent='Copie o código selecionado'}
  })
  node('p','Aguardando pagamento. O download libera aqui após a confirmação.')
- action('Verificar pagamento',()=>order(),'outline')
+ action('Verificar pagamento',()=>order(0,++seq,checkout),'outline')
 }
-async function order(attempt=0,id=++seq){
+function paidDownloads(paidOrders,activeOrder){
+ const list=activeOrder?[activeOrder,...paidOrders]:paidOrders
+ const available=new Map()
+ for(const entry of list){
+  for(const product of offers[entry.offer].products){
+   if(!available.has(product))available.set(product,entry.checkout)
+  }
+ }
+ if(config.mode==='sandbox'&&list.length){
+  const entry=list[0]
+  action('Baixar amostra de teste',e=>download(e,entry.checkout,offers[entry.offer].products[0]),'outline')
+ }else{
+  for(const [product,checkout] of available)action(products[product].download,e=>download(e,checkout,product),'outline')
+ }
+}
+async function order(attempt=0,id=++seq,checkout){
  await cfg
  if(!config.ready)return offline()
  if(!attempt)openPanel('Consultando pedido…')
  try{
-  const {state,mail,pix}=await call('status')
+  const {state,mail,pix,order:activeOrder,paidOrders=[]}=await call('status',{checkout})
   if(id!==seq||!panel.open)return
   if(state==='paid'){
    openPanel('Pagamento confirmado')
-   node('p',config.mode==='sandbox'?'Simulação concluída. A amostra de teste está disponível.':'Extraia o ZIP e abra LEIA-PRIMEIRO.txt para usar o e-book e a superskill.')
+   node('p',config.mode==='sandbox'?'Simulação concluída. A amostra de teste está disponível.':'Baixe e extraia os arquivos da sua compra.')
    if(!config.pixEnabled && config.emailEnabled && config.mode==='production'){
     if(mail==='accepted')node('p','O serviço de e-mail aceitou o envio. Confira a caixa de entrada e o spam do endereço usado no Asaas.')
     else if(mail==='review'||mail==='unavailable')node('p','A entrega por e-mail precisa de atendimento. Baixe agora ou fale com o suporte abaixo.')
     else node('p','Estamos preparando o envio para o e-mail do Asaas. Você já pode baixar aqui.')
    }
-   action(config.mode==='sandbox'?'Baixar amostra de teste':'Baixar e-book + superskill',download)
+   paidDownloads(paidOrders,activeOrder)
   }else if(state==='pending'&&pix){
-   if(!attempt || $('#title').textContent!=='Pague R$ 14,99 com Pix'){
-    showPix(pix)
+   if(!attempt || !$('.pix-qr')){
+    showPix(pix,activeOrder?.checkout)
+    paidDownloads(paidOrders)
     contact()
    }
    const remaining=Math.max(0,pix.expires*1000-Date.now())
-   if(attempt<185)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id)},Math.min(10000,Math.max(5000,remaining)))
+   if(attempt<185)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id,activeOrder?.checkout)},Math.min(10000,Math.max(5000,remaining)))
    return
   }else if(state==='legacy_pending'){
    openPanel('Você tem um pedido aberto')
@@ -215,11 +298,12 @@ async function order(attempt=0,id=++seq){
    action('Ainda não paguei. Gerar Pix',async e=>{
     e.currentTarget.disabled=true
     try{
-     await call('checkout',{accepted:true,replaceLegacy:true,channel})
-     await order()
+     const previousOffer=activeOrder?.offer??'ebook'
+     const result=await call('checkout',{accepted:true,replaceLegacy:true,channel:previousOffer==='ebook'?channel:'cog',offer:previousOffer})
+     await order(0,++seq,result.checkout)
     }catch(err){fail(err)}
    })
-   action('Verificar pagamento',()=>order(),'outline')
+   action('Verificar pagamento',()=>order(0,++seq,checkout),'outline')
   }else if(state==='expired'){
    openPanel('Seu Pix expirou')
    node('p','Se já pagou, aguarde a confirmação e consulte o pedido. Se ainda não pagou, gere um novo Pix.')
@@ -227,14 +311,15 @@ async function order(attempt=0,id=++seq){
   }else if(state==='pending'){
    openPanel('Aguardando confirmação')
    node('p','Se você já pagou, aguarde a atualização ou consulte “Minha compra” mais tarde. Não pague novamente.')
-   if(attempt<10)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id)},5000)
-   else action('Atualizar pedido',()=>order())
+   if(attempt<10)setTimeout(()=>{if(seq===id&&panel.open)order(attempt+1,id,activeOrder?.checkout)},5000)
+   else action('Atualizar pedido',()=>order(0,++seq,checkout))
    if(attempt===0)action('Voltar à loja',()=>panel.close(),'outline')
   }else{
    openPanel('Minha compra')
    node('p',state==='closed'?'Este checkout foi cancelado ou expirou.':state==='revoked'?'O acesso foi suspenso. Entre em contato com o atendimento.':'Não encontramos uma compra ativa neste navegador. Se já pagou, abra o navegador usado na compra ou fale com o suporte.')
    if(state==='closed')action('Novo checkout',buy)
   }
+  if(state!=='paid')paidDownloads(paidOrders)
   contact()
  }catch(e){fail(e)}
 }
@@ -242,8 +327,10 @@ panel.onclose=()=>seq++
 all('[data-buy]').forEach(b=>b.onclick=buy)
 $('[data-info]').onclick=()=>info()
 $('[data-order]').onclick=()=>order()
-if(new URLSearchParams(location.search).has('pedido')){
- history.replaceState(null,'','/')
+const params=new URLSearchParams(location.search)
+if(params.has('pedido')){
+ params.delete('pedido')
+ history.replaceState(null,'',location.pathname+(params.size?'?'+params:''))
  order()
 }
 window.addEventListener('pageshow',e=>{if(e.persisted&&panel.open)order()})

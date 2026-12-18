@@ -39,7 +39,7 @@ AFTER UPDATE OF state ON orders
 WHEN NEW.state='paid' AND OLD.state!='paid'
 BEGIN
  INSERT OR IGNORE INTO dashboard_sales(checkout,mode,paid_at,gross,payment,downloads)
- VALUES(NEW.checkout,NEW.mode,unixepoch(),1499,NEW.payment,NEW.downloads);
+ VALUES(NEW.checkout,NEW.mode,unixepoch(),NEW.amount,NEW.payment,NEW.downloads);
 END;
 CREATE TRIGGER IF NOT EXISTS dashboard_order_download
 AFTER UPDATE OF downloads ON orders
@@ -48,5 +48,5 @@ BEGIN
  UPDATE dashboard_sales SET downloads=NEW.downloads,payment=COALESCE(NEW.payment,payment) WHERE checkout=NEW.checkout;
 END;
 INSERT OR IGNORE INTO dashboard_sales(checkout,mode,paid_at,gross,payment,withheld,downloads)
-SELECT checkout,mode,created,1499,payment,state='revoked',downloads FROM orders
+SELECT checkout,mode,created,amount,payment,state='revoked',downloads FROM orders
 WHERE state='paid' OR (state='revoked' AND (payment IS NOT NULL OR downloads>0));

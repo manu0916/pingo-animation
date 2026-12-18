@@ -34,9 +34,9 @@ function setup({legacyChannels=false}={}){
  const gateway=async(url,opts)=>{
   calls.push({url,opts})
   if(url==='https://api.resend.com/emails')return Response.json({id:'mail-123'},{status:env.mailStatus||200})
-  if(url.endsWith('/pix/qrCodes/static'))return Response.json({id:checkout,payload:'000201ABCDEFGHIJKLMNO123456',encodedImage:'iVBORw0KGgoAAAAA'})
+  if(url.endsWith('/pix/qrCodes/static'))return Response.json({id:env.nextCheckout||checkout,payload:'000201ABCDEFGHIJKLMNO123456',encodedImage:'iVBORw0KGgoAAAAA'})
   if(url.includes('/customers/'))return Response.json(env.customer||{id:'cus_12345',email:'comprador@example.org'})
-  return Response.json(opts.method==='POST'?{id:checkout}:{data:[env.payment||charge]})
+  return Response.json(opts.method==='POST'?{id:env.nextCheckout||checkout}:{data:[env.payment||charge]})
  }
  function req(path,data={},headers={},method='POST'){
   return shop(new Request(origin+'/api/'+path,{method,headers:{'Content-Type':'application/json','X-Pingo':'1',Origin:origin,...headers},
@@ -257,6 +257,72 @@ test('Pix por pedido na loja, confirmação autenticada e download restrito',asy
  assert.ok(calls.some(c=>c.url.includes('?pixQrCodeId=')))
  await event({id:'evt_refund_pix',event:'PAYMENT_REFUNDED',payment})
  assert.equal((await req('download',{},cookie)).status,403)
+})
+test('ofertas Cog usam o preço do pedido e só entregam os arquivos adquiridos',async()=>{
+ for(const [offer,amount,expected] of [
+  ['ebook',1499,['ebook']],
+  ['kit',999,['kit']],
+  ['combo',1799,['ebook','kit']]
+ ]){
+  const {env,req,event,calls,sql}=setup()
+  env.PIX_ADDRESS_KEY='chave-ficticia'
+  const request={accepted:true,channel:'cog',offer,price:0.01}
+  if(offer!=='ebook'){
+   assert.equal((await req('checkout',{...request,channel:'youtube'})).status,400)
+   const head=env.BOOKS.head
+   env.BOOKS.head=async key=>key==='kit-20-skills.zip'?null:head(key)
+   assert.equal((await req('checkout',request)).status,503)
+   assert.equal(calls.length,0)
+   env.BOOKS.head=head
+  }
+  assert.equal((await (await req('config?canal=cog',{}, {},'GET')).json()).cogOffers,true)
+  assert.equal((await (await req('config?canal=youtube',{}, {},'GET')).json()).cogOffers,false)
+  const response=await req('checkout',request)
+  assert.equal(response.status,200)
+  const cookie={Cookie:response.headers.get('Set-Cookie').split(';')[0]}
+  assert.equal(JSON.parse(calls[0].opts.body).value,amount/100)
+  assert.equal((await response.json()).pix.amount,amount)
+  const conflicting=await req('checkout',{...request,offer:offer==='kit'?'combo':'kit'},cookie)
+  assert.equal((await conflicting.json()).state,'different_pending')
+  assert.equal(calls.length,1)
+  const payment={...charge,checkoutSession:null,pixQrCodeId:checkout,billingType:'PIX',value:amount/100,netValue:(amount-50)/100}
+  const hook={id:'evt_cog_pix',event:'PAYMENT_RECEIVED',payment}
+  assert.equal((await event({...hook,payment:{...payment,value:0.01}})).status,422)
+  assert.equal((await event(hook)).status,200)
+  assert.equal(sql.prepare('SELECT gross FROM dashboard_sales').get().gross,amount)
+  assert.equal(sql.prepare('SELECT net FROM dashboard_sales').get().net,amount-50)
+  assert.equal((await req('download',{checkout,product:expected[0]},{})).status,403)
+  env.payment={...payment,value:0.01}
+  assert.equal((await req('download',{checkout,product:expected[0]},cookie)).status,409)
+  env.payment=payment
+  for(const [product,file] of [['ebook','pingo-completo.zip'],['kit','kit-20-skills.zip']]){
+   const result=await req('download',{checkout,product},cookie)
+   if(expected.includes(product)){
+    assert.equal(result.status,200)
+    assert.equal(await result.text(),file)
+   }else assert.equal(result.status,403)
+  }
+ }
+})
+test('checkout hospedado da Cog confirma o combo, envia os dois ZIPs e preserva compras anteriores',async()=>{
+ const {env,req,buy,event,calls,mails}=setup()
+ const cookie=await buy('cog')
+ await event()
+ env.nextCheckout='a1112222-1234-1234-abcd-000000000012'
+ const result=await req('checkout',{accepted:true,channel:'cog',offer:'combo'},cookie)
+ assert.equal(result.status,200)
+ const created=calls.findLast(call=>call.url.endsWith('/checkouts'))
+ const payload=JSON.parse(created.opts.body)
+ assert.equal(payload.items[0].value,17.99)
+ assert.equal(payload.callback.successUrl,origin+'/?canal=cog&pedido=retorno')
+ const status=await (await req('status',{checkout:env.nextCheckout},cookie)).json()
+ assert.equal(status.state,'pending')
+ assert.equal(status.paidOrders[0].checkout,checkout)
+ env.payment={...charge,id:'pay_11112',checkoutSession:env.nextCheckout,value:17.99}
+ const order={id:env.nextCheckout,items:[{quantity:1,value:17.99}]}
+ assert.equal((await event({id:'evt_wrong',event:'CHECKOUT_PAID',checkout:{...order,items:[{quantity:1,value:14.99}]}})).status,422)
+ assert.equal((await event({id:'evt_combo',event:'CHECKOUT_PAID',checkout:order})).status,200)
+ assert.deepEqual(JSON.parse(mails().at(-1).opts.body).attachments.map(file=>file.filename),['pingo-completo.zip','kit-20-skills.zip'])
 })
 test('painel privado agrega vendas, downloads e visitas por canal sem duplicar eventos',async()=>{
  const {buy,event,env,req,sql}=setup()

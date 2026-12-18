@@ -2,6 +2,8 @@
 
 Loja em português para um e-book em PDF e uma superskill de animação, em um único pacote ZIP, por R$ 14,99. A página usa HTML, CSS, JavaScript, fontes locais e uma amostra com o primeiro capítulo. O backend usa Cloudflare Pages Functions, D1 e R2 privado. A compra abre o checkout hospedado do Asaas, com Pix e cartão de crédito à vista.
 
+O link do Pingo.Cog também oferece o Kit com 20 Skills Atualizadas por R$ 9,99 e o combo dos dois produtos por R$ 17,99. Em uma instalação existente, aplique a migração `0004_cog_offers.sql` antes de publicar e envie `kit-20-skills.zip` para o mesmo bucket privado. O kit é liberado em “Minha compra”. O combo dá acesso aos dois ZIPs mediante uma cobrança.
+
 **Estado inicial** — As vendas permanecem desligadas sem configuração. A amostra pode ser lida normalmente. Os testes do repositório usam respostas simuladas. Valide o fluxo no Sandbox do Asaas antes de ativar a produção.
 
 ## Publicar no Cloudflare Pages
@@ -34,7 +36,7 @@ Os quatro valores públicos aparecem para visitantes. Revise os dados comerciais
 
 ## Pix direto na loja
 
-No modo Pix direto, a loja apresenta o QR Code e o Pix Copia e Cola na janela de compra. Cada pedido recebe um código de R$ 14,99 com 30 minutos de validade e um único pagamento permitido. O Asaas envia PAYMENT_RECEIVED e a loja valida a cobrança para liberar o ZIP no navegador.
+No modo Pix direto, a loja apresenta o QR Code e o Pix Copia e Cola na janela de compra. Cada pedido recebe um código com o valor da oferta, 30 minutos de validade e um único pagamento permitido. O Asaas envia PAYMENT_RECEIVED e a loja valida a cobrança para liberar os arquivos no navegador.
 
 1. Cadastre uma chave Pix na conta do Asaas do ambiente usado pela loja. Em produção, use uma chave da conta de produção. Consulte o [cadastro de chaves Pix](https://central.ajuda.asaas.com/hc/pt-br/articles/32012176043931-Como-cadastrar-chaves-Pix-no-Asaas).
 2. Garanta as permissões PIX_CREDIT:WRITE e PAYMENT:READ na chave de API. O checkout hospedado também usa CHECKOUT:WRITE. Consulte a [referência de criação do QR Code](https://docs.asaas.com/reference/criar-qrcode-estatico).
