@@ -42,6 +42,7 @@ p{font:450 18px/1.62 DM,sans-serif;color:var(--muted)}
 .hero-combo-savings{color:var(--mint);font-size:14px}
 .hero-combo-price{justify-content:space-between;margin-top:5px;font-size:15px}
 .hero-combo-price strong{font:900 24px/1.15 Nunito,sans-serif;white-space:nowrap}
+.hero-combo-buy{width:100%;min-height:44px;gap:9px;margin-top:10px;font-size:15px}
 .actions{gap:clamp(19px,2.1vw,34px)}
 .primary{min-height:65px;gap:18px;padding:0 29px;font-size:19px;border-radius:16px;box-shadow:0 4px 0 #d58e0c,0 10px 38px #ffb71623}
 .primary .icon{stroke-width:2.6;transition:transform .2s}

@@ -136,10 +136,11 @@ function offline(){
  action('Ver amostra gratuita',()=>{panel.close();location.hash='amostra'})
  contact()
 }
-async function buy(){
+async function buy(initialOffer){
  ++seq
  await cfg
  if(!config.ready)return offline()
+ if(config.cogOffers&&initialOffer==='combo')selections={ebook:true,kit:true}
  openPanel(config.cogOffers?'Sua compra':'Vídeos com IA')
  const choices=[]
  let summary,comboNote,total
@@ -343,7 +344,7 @@ async function order(attempt=0,id=++seq,checkout){
  }catch(e){fail(e)}
 }
 panel.onclose=()=>seq++
-all('[data-buy]').forEach(b=>b.onclick=buy)
+all('[data-buy]').forEach(button=>button.onclick=()=>buy(button.dataset.buy))
 $('[data-info]').onclick=()=>info()
 $('[data-order]').onclick=()=>order()
 const params=new URLSearchParams(location.search)
